@@ -1,0 +1,2930 @@
+{
+    "clock":  "08:31",
+    "duration_min":  90.0,
+    "freeze_risk_wait_min":  20.0,
+    "jam":  {
+                "active":  false,
+                "end_s":  1980.0,
+                "speed_factor":  0.15,
+                "start_s":  480.0
+            },
+    "knowledge":  {
+                      "database":  "connected",
+                      "embeddings":  "nomic-embed-text on CPU (num_gpu=0)"
+                  },
+    "llm":  {
+                "decisions":  [
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B02",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 60 s at next departure",
+                                                          "reason":  "Longest westbound wait at Officers\u0027 Palace is 20.4 min; hold B02 at West Crossroads to reduce gap.",
+                                                          "seconds":  60,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap after eastbound jam exceeds 20 min; dispatch standby from Officers\u0027 Palace.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "08:28",
+                                      "assessment":  "Critical westbound wait exceeds safety threshold; intervention needed to prevent health risk.",
+                                      "error":  null,
+                                      "latency_ms":  2349,
+                                      "requested_at":  "08:28",
+                                      "rules":  [
+                                                    "Extreme cold waiting limit",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Prefer short holds in severe cold"
+                                                ],
+                                      "staleness_min":  0.8,
+                                      "triggers":  [
+                                                       "6 buses bunched",
+                                                       "headway CV 1.19",
+                                                       "longest wait 20.4 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "unknown_terminal",
+                                                          "note":  "unknown terminal",
+                                                          "reason":  "Westbound max wait at Officers\u0027 Palace is 17.4 min; exceeds safety threshold in -30Â°C; dispatch standby from Officers\u0027 Palace.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      }
+                                                  ],
+                                      "applied_at":  "08:25",
+                                      "assessment":  "Critical westbound wait at Officers\u0027 Palace exceeds safety limit; dispatch standby to mitigate risk.",
+                                      "error":  null,
+                                      "latency_ms":  1601,
+                                      "requested_at":  "08:25",
+                                      "rules":  [
+                                                    "Extreme cold waiting limit",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Prefer short holds in severe cold"
+                                                ],
+                                      "staleness_min":  0.6,
+                                      "triggers":  [
+                                                       "5 buses bunched",
+                                                       "headway CV 1.26",
+                                                       "longest wait 17.4 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B12",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 60 s at next departure",
+                                                          "reason":  "Eastbound gap at West Crossroads has 20-min wait; hold B12 to reduce freeze risk.",
+                                                          "seconds":  60,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "EXPRESS_SKIP",
+                                                          "applied":  false,
+                                                          "bus_id":  "B01",
+                                                          "code":  "terminal_in_skip",
+                                                          "note":  "a terminal is within the skipped stops",
+                                                          "reason":  "B01 leads a bunch; skip 1 stop to close gap ahead.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  1,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap at Officers\u0027 Palace nears 20-min wait; dispatch from Officers\u0027 Palace.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "08:24",
+                                      "assessment":  "Max wait 20 min at East Crossroads; cold exacerbates risk. Actions reduce freeze risk and restore flow.",
+                                      "error":  null,
+                                      "latency_ms":  3623,
+                                      "requested_at":  "08:17",
+                                      "rules":  [
+                                                    "Extreme cold waiting limit",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Prefer short holds in severe cold"
+                                                ],
+                                      "staleness_min":  7.9,
+                                      "triggers":  [
+                                                       "6 buses bunched",
+                                                       "headway CV 1.29",
+                                                       "longest wait 20 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B13",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 60 s at next departure",
+                                                          "reason":  "Sukhbaatar Square has 20.8-min wait; hold B13 to reduce risk in extreme cold",
+                                                          "seconds":  60,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap at Officers\u0027 Palace exceeds 20-min wait; dispatch standby to prevent safety risk",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "08:14",
+                                      "assessment":  "Max wait 20.8 min at Sukhbaatar Square exceeds safety threshold; westbound gap growing; intervene to prevent health risk.",
+                                      "error":  null,
+                                      "latency_ms":  2038,
+                                      "requested_at":  "08:14",
+                                      "rules":  [
+                                                    "Prefer short holds in severe cold",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Extreme cold waiting limit"
+                                                ],
+                                      "staleness_min":  0.7,
+                                      "triggers":  [
+                                                       "3 buses bunched",
+                                                       "headway CV 1.29",
+                                                       "longest wait 20.8 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B15",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 60 s at next departure",
+                                                          "reason":  "Eastbound gap at West Crossroads has 25.4-min wait; severe cold requires immediate action.",
+                                                          "seconds":  60,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap after eastbound jam exceeds 20-min wait; dispatch standby from Officers\u0027 Palace.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "08:11",
+                                      "assessment":  "Max wait 25.4 min exceeds 20-min safety threshold; cold weather prioritizes longest wait.",
+                                      "error":  null,
+                                      "latency_ms":  1780,
+                                      "requested_at":  "08:11",
+                                      "rules":  [
+                                                    "Extreme cold waiting limit",
+                                                    "Prefer short holds in severe cold",
+                                                    "Westbound gap after an eastbound jam"
+                                                ],
+                                      "staleness_min":  0.6,
+                                      "triggers":  [
+                                                       "3 buses bunched",
+                                                       "headway CV 1.22",
+                                                       "longest wait 25.4 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B15",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 60 s at next departure",
+                                                          "reason":  "Eastbound wait at West Crossroads exceeds 20 min; severe cold; hold B15 to reduce freeze risk.",
+                                                          "seconds":  60,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "EXPRESS_SKIP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B01",
+                                                          "code":  "skip_set",
+                                                          "note":  "skip next 1 stop(s)",
+                                                          "reason":  "B01 leads a bunch; gap ahead 23.7 min; skip 1 stop to close gap ahead.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  1,
+                                                          "terminal":  null
+                                                      }
+                                                  ],
+                                      "applied_at":  "08:08",
+                                      "assessment":  "Max wait 22.4 min (eastbound) exceeds 20 min in -30Â°C; prioritize safety. Bunching and large gap require intervention.",
+                                      "error":  null,
+                                      "latency_ms":  2139,
+                                      "requested_at":  "08:08",
+                                      "rules":  [
+                                                    "Extreme cold waiting limit",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Prefer short holds in severe cold"
+                                                ],
+                                      "staleness_min":  0.7,
+                                      "triggers":  [
+                                                       "4 buses bunched",
+                                                       "headway CV 1.18",
+                                                       "longest wait 22.4 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B16",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 60 s at next departure",
+                                                          "reason":  "Longest eastbound wait at West Crossroads is 19.4 min; hold B16 to reduce wait under 20 min in -30Â°C cold",
+                                                          "seconds":  60,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap after eastbound jam exceeds 6 min; dispatch standby from Officers\u0027 Palace to prevent wait from rising",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "08:05",
+                                      "assessment":  "Max wait 19.4 min exceeds 20-min safety threshold; intervention needed to prevent health risk.",
+                                      "error":  null,
+                                      "latency_ms":  1998,
+                                      "requested_at":  "08:05",
+                                      "rules":  [
+                                                    "Extreme cold waiting limit",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Prefer short holds in severe cold"
+                                                ],
+                                      "staleness_min":  0.7,
+                                      "triggers":  [
+                                                       "4 buses bunched",
+                                                       "headway CV 1.23",
+                                                       "longest wait 19.4 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B12",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "Eastbound jam at Sapporo-10th Khoroolol; hold B12 at Sapporo to prevent bunching.",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap at 10th Khoroolol; longest wait 16.4 min exceeds 20 min threshold.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "08:02",
+                                      "assessment":  "Jam active; westbound waits rising; standby needed to prevent health risk.",
+                                      "error":  null,
+                                      "latency_ms":  2071,
+                                      "requested_at":  "08:02",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Spacing a released bunch"
+                                                ],
+                                      "staleness_min":  0.7,
+                                      "triggers":  [
+                                                       "traffic jam active",
+                                                       "5 buses bunched",
+                                                       "headway CV 1.24",
+                                                       "longest wait 16.4 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B02",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "Eastbound jam at Sapporo-10th Khoroolol; hold B02 at East Crossroads to prevent bunching and long waits.",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap at Officers\u0027 Palace growing; dispatch standby from Officers\u0027 Palace to prevent wait exceeding 20 min.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "07:59",
+                                      "assessment":  "Jam active; max wait 13.4 min eastbound; westbound waits rising; standby needed to prevent health risk.",
+                                      "error":  null,
+                                      "latency_ms":  2185,
+                                      "requested_at":  "07:59",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Spacing a released bunch"
+                                                ],
+                                      "staleness_min":  0.8,
+                                      "triggers":  [
+                                                       "traffic jam active",
+                                                       "4 buses bunched",
+                                                       "headway CV 1.05"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B03",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 60 s at next departure",
+                                                          "reason":  "Bunching at 10th Khoroolol; hold B03 at East Crossroads to reduce wait at 10th Khoroolol",
+                                                          "seconds":  60,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound wait at Sapporo exceeds 20 min; dispatch from Officers\u0027 Palace",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "07:56",
+                                      "assessment":  "Eastbound jam causes bunched eastbound buses; westbound gap growing; standby needed to prevent health risk.",
+                                      "error":  null,
+                                      "latency_ms":  2084,
+                                      "requested_at":  "07:56",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Prefer short holds in severe cold"
+                                                ],
+                                      "staleness_min":  0.7,
+                                      "triggers":  [
+                                                       "traffic jam active",
+                                                       "6 buses bunched",
+                                                       "headway CV 0.91",
+                                                       "longest wait 18.9 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B14",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "Eastbound jam at Sapporo-10th Khoroolol; holding B14 at Sapporo prevents bunching and reduces wait at 10th Khoroolol.",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound wait at Sukhbaatar Square reaches 13 min; dispatch standby from Officers\u0027 Palace to prevent exceedance.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "07:53",
+                                      "assessment":  "Jam active; max wait 15.9 min (eastbound). Holding B14 and dispatching standby mitigate health risk and restore balance.",
+                                      "error":  null,
+                                      "latency_ms":  2337,
+                                      "requested_at":  "07:53",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Spacing a released bunch"
+                                                ],
+                                      "staleness_min":  0.8,
+                                      "triggers":  [
+                                                       "traffic jam active",
+                                                       "5 buses bunched",
+                                                       "headway CV 0.76",
+                                                       "longest wait 15.9 min"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B14",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "Eastbound jam at Sapporoâ10th Khoroolol; hold B14 and B15 at Sapporo to prevent bunching and long waits",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B16",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "B15 already holding at Sapporo; prevent further congestion",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap at East Crossroads growing; dispatch standby from Officers\u0027 Palace to prevent wait exceeding 20 min",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "07:50",
+                                      "assessment":  "Jam active; max wait 12.9 min at 10th Khoroolol; westbound risk rising; standby needed to prevent health risk.",
+                                      "error":  null,
+                                      "latency_ms":  2410,
+                                      "requested_at":  "07:50",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Spacing a released bunch"
+                                                ],
+                                      "staleness_min":  0.8,
+                                      "triggers":  [
+                                                       "traffic jam active",
+                                                       "4 buses bunched",
+                                                       "headway CV 0.7"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B13",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "Eastbound jam at Sapporo-10th Khoroolol; hold B13 at Tavan Shar to prevent bunching.",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound wait at West Crossroads near 20 min; dispatch from Officers\u0027 Palace.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "07:47",
+                                      "assessment":  "Max wait 9.9 min (eastbound) exceeds 20 min safety threshold; action prioritizes safety over headway.",
+                                      "error":  null,
+                                      "latency_ms":  1882,
+                                      "requested_at":  "07:47",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Extreme cold waiting limit"
+                                                ],
+                                      "staleness_min":  0.6,
+                                      "triggers":  [
+                                                       "traffic jam active",
+                                                       "headway CV 0.53"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B16",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "Eastbound jam at Sapporo; hold B16 to prevent bunching behind.",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  false,
+                                                          "bus_id":  null,
+                                                          "code":  "no_standby",
+                                                          "note":  "no standby bus left",
+                                                          "reason":  "Westbound gap at 10th Khoroolol; longest wait 5 min, exceeds safety threshold.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "07:44",
+                                      "assessment":  "Max wait 6.9 min eastbound; cold temp triggers safety protocol; standby needed to prevent exceedance.",
+                                      "error":  null,
+                                      "latency_ms":  1768,
+                                      "requested_at":  "07:44",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Extreme cold waiting limit"
+                                                ],
+                                      "staleness_min":  0.6,
+                                      "triggers":  [
+                                                       "traffic jam active",
+                                                       "headway CV 0.51"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B15",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "Eastbound jam at Sapporo-10th Khoroolol; hold B15 and B16 at Tavan Shar to prevent bunching and long waits.",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  true,
+                                                          "bus_id":  null,
+                                                          "code":  "standby_sent",
+                                                          "note":  "",
+                                                          "reason":  "Westbound gap at Sapporo-Tavan Shar; longest wait 3.1 min, but risk rising; dispatch standby from Officers\u0027 Palace.",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "07:41",
+                                      "assessment":  "Max wait 4.4 min (eastbound) under 20 min; cold temp triggers safety; jam active; holds prevent bunching; standby dispatch mitigates westbound risk.",
+                                      "error":  null,
+                                      "latency_ms":  2169,
+                                      "requested_at":  "07:41",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Extreme cold waiting limit"
+                                                ],
+                                      "staleness_min":  0.7,
+                                      "triggers":  [
+                                                       "traffic jam active"
+                                                   ]
+                                  },
+                                  {
+                                      "actions":  [
+                                                      {
+                                                          "action":  "HOLD_AT_STOP",
+                                                          "applied":  true,
+                                                          "bus_id":  "B01",
+                                                          "code":  "hold_set",
+                                                          "note":  "hold 120 s at next departure",
+                                                          "reason":  "Eastbound jam at Sapporo; hold B01 at Sapporo to prevent bunching and reduce wait at Tavan Shar",
+                                                          "seconds":  120,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  null
+                                                      },
+                                                      {
+                                                          "action":  "DISPATCH_STANDBY",
+                                                          "applied":  true,
+                                                          "bus_id":  null,
+                                                          "code":  "standby_sent",
+                                                          "note":  "",
+                                                          "reason":  "Westbound gap at West Crossroads exceeds 6 min; longest wait at 4.0 min, but risk rising; dispatch standby from Officers\u0027 Palace",
+                                                          "seconds":  null,
+                                                          "stop":  null,
+                                                          "stops":  null,
+                                                          "terminal":  "OFFICERS_PALACE"
+                                                      }
+                                                  ],
+                                      "applied_at":  "07:38",
+                                      "assessment":  "Max wait 4.0 min (westbound) under 20 min; cold risk not exceeded; jam active but managed.",
+                                      "error":  null,
+                                      "latency_ms":  2138,
+                                      "requested_at":  "07:38",
+                                      "rules":  [
+                                                    "Eastbound jam west of the centre",
+                                                    "Westbound gap after an eastbound jam",
+                                                    "Extreme cold waiting limit"
+                                                ],
+                                      "staleness_min":  0.7,
+                                      "triggers":  [
+                                                       "traffic jam active"
+                                                   ]
+                                  }
+                              ],
+                "enabled":  true,
+                "in_flight":  true,
+                "llm":  "ok",
+                "model":  "qwen3:4b-instruct-2507-q4_K_M"
+            },
+    "modes":  {
+                  "A":  {
+                            "buses":  [
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  0.0,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  9.3,
+                                              "id":  "B05",
+                                              "load":  37,
+                                              "load_pct":  46,
+                                              "location":  "at Tavan Shar",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "LAYOVER"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  2811.2,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  6.4,
+                                              "id":  "B06",
+                                              "load":  38,
+                                              "load_pct":  47,
+                                              "location":  "at Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "DWELL"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  4731.3,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.9,
+                                              "id":  "B07",
+                                              "load":  21,
+                                              "load_pct":  26,
+                                              "location":  "between 10th Khoroolol and West Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  5009.8,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  7.9,
+                                              "id":  "B08",
+                                              "load":  66,
+                                              "load_pct":  82,
+                                              "location":  "between 10th Khoroolol and West Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  7412.7,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  5.4,
+                                              "id":  "B09",
+                                              "load":  32,
+                                              "load_pct":  40,
+                                              "location":  "between State Department Store and Sukhbaatar Square",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  9031.1,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  1.1,
+                                              "id":  "B10",
+                                              "load":  10,
+                                              "load_pct":  12,
+                                              "location":  "between Sukhbaatar Square and East Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  9371.6,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.2,
+                                              "id":  "B11",
+                                              "load":  32,
+                                              "load_pct":  40,
+                                              "location":  "between Sukhbaatar Square and East Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  10031.2,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.4,
+                                              "id":  "B12",
+                                              "load":  7,
+                                              "load_pct":  8,
+                                              "location":  "between East Crossroads and Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  10145.3,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.8,
+                                              "id":  "B13",
+                                              "load":  9,
+                                              "load_pct":  11,
+                                              "location":  "between East Crossroads and Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  10386.7,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.8,
+                                              "id":  "B14",
+                                              "load":  8,
+                                              "load_pct":  10,
+                                              "location":  "between East Crossroads and Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  10626.2,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.1,
+                                              "id":  "B15",
+                                              "load":  16,
+                                              "load_pct":  20,
+                                              "location":  "between East Crossroads and Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  10646.7,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.4,
+                                              "id":  "B16",
+                                              "load":  45,
+                                              "load_pct":  56,
+                                              "location":  "between East Crossroads and Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  11682.3,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  28.2,
+                                              "id":  "B01",
+                                              "load":  42,
+                                              "load_pct":  52,
+                                              "location":  "at Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "LAYOVER"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  3150.2,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.1,
+                                              "id":  "B02",
+                                              "load":  4,
+                                              "load_pct":  5,
+                                              "location":  "between 10th Khoroolol and Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  3119.5,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  10.3,
+                                              "id":  "B03",
+                                              "load":  44,
+                                              "load_pct":  55,
+                                              "location":  "between 10th Khoroolol and Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  15.0,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.0,
+                                              "id":  "B04",
+                                              "load":  14,
+                                              "load_pct":  17,
+                                              "location":  "between Sapporo and Tavan Shar",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          }
+                                      ],
+                            "description":  "Buses start evenly spaced, then run with fixed layovers and no headway control.",
+                            "events":  [
+
+                                       ],
+                            "kpis":  {
+                                         "bunched_buses":  11,
+                                         "delivered":  901,
+                                         "freeze_risk_riders":  5,
+                                         "headway_cv":  1.43,
+                                         "hold_min":  0.0,
+                                         "holds":  0,
+                                         "in_service":  16,
+                                         "max_wait_east_min":  4.4,
+                                         "max_wait_min":  22.4,
+                                         "max_wait_west_min":  22.4,
+                                         "mean_wait_min":  4.8,
+                                         "short_turns":  0,
+                                         "skipped_stops":  0,
+                                         "standby_available":  2,
+                                         "standby_dispatched":  0,
+                                         "target_headway_min":  4.8,
+                                         "transfers":  0,
+                                         "waiting":  162
+                                     },
+                            "label":  "A Â· Static schedule",
+                            "queues":  [
+                                           {
+                                               "index":  0,
+                                               "max_wait_min":  1.4,
+                                               "waiting":  4
+                                           },
+                                           {
+                                               "index":  1,
+                                               "max_wait_min":  0.8,
+                                               "waiting":  6
+                                           },
+                                           {
+                                               "index":  2,
+                                               "max_wait_min":  2.5,
+                                               "waiting":  12
+                                           },
+                                           {
+                                               "index":  3,
+                                               "max_wait_min":  4.4,
+                                               "waiting":  10
+                                           },
+                                           {
+                                               "index":  4,
+                                               "max_wait_min":  1.8,
+                                               "waiting":  1
+                                           },
+                                           {
+                                               "index":  5,
+                                               "max_wait_min":  2.1,
+                                               "waiting":  7
+                                           },
+                                           {
+                                               "index":  6,
+                                               "max_wait_min":  1.1,
+                                               "waiting":  2
+                                           },
+                                           {
+                                               "index":  7,
+                                               "max_wait_min":  0.1,
+                                               "waiting":  1
+                                           },
+                                           {
+                                               "index":  8,
+                                               "max_wait_min":  22.4,
+                                               "waiting":  41
+                                           },
+                                           {
+                                               "index":  9,
+                                               "max_wait_min":  15.4,
+                                               "waiting":  33
+                                           },
+                                           {
+                                               "index":  10,
+                                               "max_wait_min":  11.6,
+                                               "waiting":  31
+                                           },
+                                           {
+                                               "index":  11,
+                                               "max_wait_min":  7.3,
+                                               "waiting":  9
+                                           },
+                                           {
+                                               "index":  12,
+                                               "max_wait_min":  1.6,
+                                               "waiting":  3
+                                           },
+                                           {
+                                               "index":  13,
+                                               "max_wait_min":  7.6,
+                                               "waiting":  2
+                                           }
+                                       ],
+                            "series":  [
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.0,
+                                               "max_wait_min":  0.0,
+                                               "t_min":  0.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.03,
+                                               "max_wait_min":  1.0,
+                                               "t_min":  1.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.07,
+                                               "max_wait_min":  2.0,
+                                               "t_min":  2.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.1,
+                                               "max_wait_min":  2.9,
+                                               "t_min":  3.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.14,
+                                               "max_wait_min":  3.8,
+                                               "t_min":  4.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.18,
+                                               "max_wait_min":  3.7,
+                                               "t_min":  5.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.17,
+                                               "max_wait_min":  4.7,
+                                               "t_min":  6.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.21,
+                                               "max_wait_min":  3.4,
+                                               "t_min":  7.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.16,
+                                               "max_wait_min":  4.0,
+                                               "t_min":  8.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.14,
+                                               "max_wait_min":  3.6,
+                                               "t_min":  9.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.22,
+                                               "max_wait_min":  4.6,
+                                               "t_min":  10.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.31,
+                                               "max_wait_min":  4.4,
+                                               "t_min":  11.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.39,
+                                               "max_wait_min":  5.2,
+                                               "t_min":  12.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.41,
+                                               "max_wait_min":  6.2,
+                                               "t_min":  13.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.45,
+                                               "max_wait_min":  7.2,
+                                               "t_min":  14.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.48,
+                                               "max_wait_min":  8.2,
+                                               "t_min":  15.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.49,
+                                               "max_wait_min":  9.2,
+                                               "t_min":  16.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.54,
+                                               "max_wait_min":  10.2,
+                                               "t_min":  17.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.61,
+                                               "max_wait_min":  11.2,
+                                               "t_min":  18.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.66,
+                                               "max_wait_min":  12.2,
+                                               "t_min":  19.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.71,
+                                               "max_wait_min":  13.2,
+                                               "t_min":  20.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.77,
+                                               "max_wait_min":  14.2,
+                                               "t_min":  21.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.81,
+                                               "max_wait_min":  15.2,
+                                               "t_min":  22.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.86,
+                                               "max_wait_min":  16.2,
+                                               "t_min":  23.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.9,
+                                               "max_wait_min":  17.2,
+                                               "t_min":  24.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.91,
+                                               "max_wait_min":  18.2,
+                                               "t_min":  25.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.96,
+                                               "max_wait_min":  19.2,
+                                               "t_min":  26.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.0,
+                                               "max_wait_min":  20.2,
+                                               "t_min":  27.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.07,
+                                               "max_wait_min":  21.2,
+                                               "t_min":  28.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.15,
+                                               "max_wait_min":  16.0,
+                                               "t_min":  29.0
+                                           },
+                                           {
+                                               "bunched":  8,
+                                               "headway_cv":  1.22,
+                                               "max_wait_min":  17.0,
+                                               "t_min":  30.0
+                                           },
+                                           {
+                                               "bunched":  8,
+                                               "headway_cv":  1.25,
+                                               "max_wait_min":  18.0,
+                                               "t_min":  31.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.23,
+                                               "max_wait_min":  19.0,
+                                               "t_min":  32.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.24,
+                                               "max_wait_min":  20.0,
+                                               "t_min":  33.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.26,
+                                               "max_wait_min":  21.0,
+                                               "t_min":  34.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.28,
+                                               "max_wait_min":  22.0,
+                                               "t_min":  35.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.28,
+                                               "max_wait_min":  23.0,
+                                               "t_min":  36.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.28,
+                                               "max_wait_min":  24.0,
+                                               "t_min":  37.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.28,
+                                               "max_wait_min":  25.0,
+                                               "t_min":  38.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.28,
+                                               "max_wait_min":  23.8,
+                                               "t_min":  39.0
+                                           },
+                                           {
+                                               "bunched":  8,
+                                               "headway_cv":  1.34,
+                                               "max_wait_min":  24.8,
+                                               "t_min":  40.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.34,
+                                               "max_wait_min":  25.8,
+                                               "t_min":  41.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.36,
+                                               "max_wait_min":  20.8,
+                                               "t_min":  42.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.42,
+                                               "max_wait_min":  21.8,
+                                               "t_min":  43.0
+                                           },
+                                           {
+                                               "bunched":  11,
+                                               "headway_cv":  1.45,
+                                               "max_wait_min":  22.8,
+                                               "t_min":  44.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.38,
+                                               "max_wait_min":  23.8,
+                                               "t_min":  45.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.32,
+                                               "max_wait_min":  24.8,
+                                               "t_min":  46.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.37,
+                                               "max_wait_min":  21.2,
+                                               "t_min":  47.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.45,
+                                               "max_wait_min":  22.2,
+                                               "t_min":  48.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.44,
+                                               "max_wait_min":  23.2,
+                                               "t_min":  49.0
+                                           },
+                                           {
+                                               "bunched":  8,
+                                               "headway_cv":  1.4,
+                                               "max_wait_min":  24.2,
+                                               "t_min":  50.0
+                                           },
+                                           {
+                                               "bunched":  8,
+                                               "headway_cv":  1.38,
+                                               "max_wait_min":  25.2,
+                                               "t_min":  51.0
+                                           },
+                                           {
+                                               "bunched":  11,
+                                               "headway_cv":  1.37,
+                                               "max_wait_min":  26.2,
+                                               "t_min":  52.0
+                                           },
+                                           {
+                                               "bunched":  13,
+                                               "headway_cv":  1.38,
+                                               "max_wait_min":  27.2,
+                                               "t_min":  53.0
+                                           },
+                                           {
+                                               "bunched":  13,
+                                               "headway_cv":  1.4,
+                                               "max_wait_min":  22.5,
+                                               "t_min":  54.0
+                                           },
+                                           {
+                                               "bunched":  13,
+                                               "headway_cv":  1.43,
+                                               "max_wait_min":  23.5,
+                                               "t_min":  55.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.42,
+                                               "max_wait_min":  24.5,
+                                               "t_min":  56.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.41,
+                                               "max_wait_min":  25.5,
+                                               "t_min":  57.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.41,
+                                               "max_wait_min":  26.5,
+                                               "t_min":  58.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.42,
+                                               "max_wait_min":  27.5,
+                                               "t_min":  59.0
+                                           },
+                                           {
+                                               "bunched":  9,
+                                               "headway_cv":  1.4,
+                                               "max_wait_min":  28.5,
+                                               "t_min":  60.0
+                                           },
+                                           {
+                                               "bunched":  11,
+                                               "headway_cv":  1.42,
+                                               "max_wait_min":  29.5,
+                                               "t_min":  61.0
+                                           }
+                                       ]
+                        },
+                  "B":  {
+                            "buses":  [
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  0.0,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  9.3,
+                                              "id":  "B05",
+                                              "load":  37,
+                                              "load_pct":  46,
+                                              "location":  "at Tavan Shar",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "LAYOVER"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  2811.2,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.3,
+                                              "id":  "B06",
+                                              "load":  12,
+                                              "load_pct":  15,
+                                              "location":  "at Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "HOLD"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  3813.5,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.4,
+                                              "id":  "B07",
+                                              "load":  37,
+                                              "load_pct":  46,
+                                              "location":  "between Sapporo and 10th Khoroolol",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  3948.1,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.8,
+                                              "id":  "B08",
+                                              "load":  49,
+                                              "load_pct":  61,
+                                              "location":  "at 10th Khoroolol",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "HOLD"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  4798.0,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  4.0,
+                                              "id":  "B09",
+                                              "load":  19,
+                                              "load_pct":  23,
+                                              "location":  "between 10th Khoroolol and West Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  6010.6,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.0,
+                                              "id":  "B10",
+                                              "load":  37,
+                                              "load_pct":  46,
+                                              "location":  "between 10th Khoroolol and West Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  6025.6,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.1,
+                                              "id":  "B11",
+                                              "load":  31,
+                                              "load_pct":  38,
+                                              "location":  "at West Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "HOLD"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  6653.3,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.4,
+                                              "id":  "B12",
+                                              "load":  21,
+                                              "load_pct":  26,
+                                              "location":  "at State Department Store",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "HOLD"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  7670.5,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.3,
+                                              "id":  "B13",
+                                              "load":  23,
+                                              "load_pct":  28,
+                                              "location":  "between State Department Store and Sukhbaatar Square",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  8680.9,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.9,
+                                              "id":  "B14",
+                                              "load":  22,
+                                              "load_pct":  27,
+                                              "location":  "between Sukhbaatar Square and East Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  9565.2,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.4,
+                                              "id":  "B15",
+                                              "load":  31,
+                                              "load_pct":  38,
+                                              "location":  "between East Crossroads and Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  10607.7,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.6,
+                                              "id":  "B16",
+                                              "load":  45,
+                                              "load_pct":  56,
+                                              "location":  "between East Crossroads and Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  11682.3,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  15.9,
+                                              "id":  "B01",
+                                              "load":  24,
+                                              "load_pct":  30,
+                                              "location":  "at Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "LAYOVER"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  6861.0,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  5.9,
+                                              "id":  "S2",
+                                              "load":  34,
+                                              "load_pct":  42,
+                                              "location":  "between Sukhbaatar Square and State Department Store",
+                                              "short_turn":  false,
+                                              "standby":  true,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  5062.6,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.7,
+                                              "id":  "S1",
+                                              "load":  25,
+                                              "load_pct":  31,
+                                              "location":  "between West Crossroads and 10th Khoroolol",
+                                              "short_turn":  false,
+                                              "standby":  true,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  3948.1,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.8,
+                                              "id":  "B02",
+                                              "load":  20,
+                                              "load_pct":  25,
+                                              "location":  "at 10th Khoroolol",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "DWELL"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  2811.2,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  6.9,
+                                              "id":  "B03",
+                                              "load":  23,
+                                              "load_pct":  28,
+                                              "location":  "at Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "DWELL"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  736.4,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.4,
+                                              "id":  "B04",
+                                              "load":  23,
+                                              "load_pct":  28,
+                                              "location":  "between Sapporo and Tavan Shar",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          }
+                                      ],
+                            "description":  "Holds each bus at its stop until the bus ahead is at least 80% of the target headway away (up to 3 min), and dispatches a standby bus into a gap wider than 2.2 target headways.",
+                            "events":  [
+                                           {
+                                               "bus":  "S2",
+                                               "kind":  "DISPATCH_STANDBY",
+                                               "riders":  null,
+                                               "source":  "rule",
+                                               "stop":  "OFFICERS_PALACE",
+                                               "t_s":  2700,
+                                               "text":  "entered service at Officers\u0027 Palace: rule: gap wider than 2.2 target headways"
+                                           },
+                                           {
+                                               "bus":  "S1",
+                                               "kind":  "DISPATCH_STANDBY",
+                                               "riders":  null,
+                                               "source":  "rule",
+                                               "stop":  "OFFICERS_PALACE",
+                                               "t_s":  2100,
+                                               "text":  "entered service at Officers\u0027 Palace: rule: gap wider than 2.2 target headways"
+                                           }
+                                       ],
+                            "kpis":  {
+                                         "bunched_buses":  4,
+                                         "delivered":  893,
+                                         "freeze_risk_riders":  0,
+                                         "headway_cv":  0.81,
+                                         "hold_min":  79.8,
+                                         "holds":  48,
+                                         "in_service":  18,
+                                         "max_wait_east_min":  2.5,
+                                         "max_wait_min":  7.9,
+                                         "max_wait_west_min":  7.9,
+                                         "mean_wait_min":  3.8,
+                                         "short_turns":  0,
+                                         "skipped_stops":  0,
+                                         "standby_available":  0,
+                                         "standby_dispatched":  2,
+                                         "target_headway_min":  4.3,
+                                         "transfers":  0,
+                                         "waiting":  82
+                                     },
+                            "label":  "B Â· Rule-based headway control",
+                            "queues":  [
+                                           {
+                                               "index":  0,
+                                               "max_wait_min":  0.9,
+                                               "waiting":  3
+                                           },
+                                           {
+                                               "index":  1,
+                                               "max_wait_min":  1.7,
+                                               "waiting":  9
+                                           },
+                                           {
+                                               "index":  2,
+                                               "max_wait_min":  2.5,
+                                               "waiting":  12
+                                           },
+                                           {
+                                               "index":  3,
+                                               "max_wait_min":  2.4,
+                                               "waiting":  7
+                                           },
+                                           {
+                                               "index":  4,
+                                               "max_wait_min":  0.0,
+                                               "waiting":  0
+                                           },
+                                           {
+                                               "index":  5,
+                                               "max_wait_min":  2.1,
+                                               "waiting":  7
+                                           },
+                                           {
+                                               "index":  6,
+                                               "max_wait_min":  0.0,
+                                               "waiting":  0
+                                           },
+                                           {
+                                               "index":  7,
+                                               "max_wait_min":  0.1,
+                                               "waiting":  1
+                                           },
+                                           {
+                                               "index":  8,
+                                               "max_wait_min":  7.9,
+                                               "waiting":  20
+                                           },
+                                           {
+                                               "index":  9,
+                                               "max_wait_min":  3.8,
+                                               "waiting":  4
+                                           },
+                                           {
+                                               "index":  10,
+                                               "max_wait_min":  5.0,
+                                               "waiting":  17
+                                           },
+                                           {
+                                               "index":  11,
+                                               "max_wait_min":  1.0,
+                                               "waiting":  1
+                                           },
+                                           {
+                                               "index":  12,
+                                               "max_wait_min":  0.1,
+                                               "waiting":  1
+                                           },
+                                           {
+                                               "index":  13,
+                                               "max_wait_min":  0.0,
+                                               "waiting":  0
+                                           }
+                                       ],
+                            "series":  [
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.0,
+                                               "max_wait_min":  0.0,
+                                               "t_min":  0.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.03,
+                                               "max_wait_min":  1.0,
+                                               "t_min":  1.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.07,
+                                               "max_wait_min":  2.0,
+                                               "t_min":  2.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.1,
+                                               "max_wait_min":  2.9,
+                                               "t_min":  3.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.14,
+                                               "max_wait_min":  3.8,
+                                               "t_min":  4.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.18,
+                                               "max_wait_min":  3.7,
+                                               "t_min":  5.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.17,
+                                               "max_wait_min":  4.7,
+                                               "t_min":  6.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.21,
+                                               "max_wait_min":  3.4,
+                                               "t_min":  7.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.16,
+                                               "max_wait_min":  4.0,
+                                               "t_min":  8.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.14,
+                                               "max_wait_min":  3.6,
+                                               "t_min":  9.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.21,
+                                               "max_wait_min":  4.6,
+                                               "t_min":  10.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.3,
+                                               "max_wait_min":  4.4,
+                                               "t_min":  11.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.38,
+                                               "max_wait_min":  4.9,
+                                               "t_min":  12.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.4,
+                                               "max_wait_min":  5.9,
+                                               "t_min":  13.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.41,
+                                               "max_wait_min":  6.9,
+                                               "t_min":  14.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.38,
+                                               "max_wait_min":  7.9,
+                                               "t_min":  15.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.41,
+                                               "max_wait_min":  8.9,
+                                               "t_min":  16.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.45,
+                                               "max_wait_min":  9.9,
+                                               "t_min":  17.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.48,
+                                               "max_wait_min":  10.9,
+                                               "t_min":  18.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.53,
+                                               "max_wait_min":  11.9,
+                                               "t_min":  19.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.58,
+                                               "max_wait_min":  12.9,
+                                               "t_min":  20.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  0.63,
+                                               "max_wait_min":  13.9,
+                                               "t_min":  21.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  0.65,
+                                               "max_wait_min":  14.9,
+                                               "t_min":  22.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  0.69,
+                                               "max_wait_min":  15.9,
+                                               "t_min":  23.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  0.72,
+                                               "max_wait_min":  16.9,
+                                               "t_min":  24.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  0.77,
+                                               "max_wait_min":  17.9,
+                                               "t_min":  25.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.82,
+                                               "max_wait_min":  18.9,
+                                               "t_min":  26.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.85,
+                                               "max_wait_min":  19.9,
+                                               "t_min":  27.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.9,
+                                               "max_wait_min":  12.4,
+                                               "t_min":  28.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.97,
+                                               "max_wait_min":  13.4,
+                                               "t_min":  29.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.06,
+                                               "max_wait_min":  14.4,
+                                               "t_min":  30.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.1,
+                                               "max_wait_min":  15.4,
+                                               "t_min":  31.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.12,
+                                               "max_wait_min":  16.4,
+                                               "t_min":  32.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.12,
+                                               "max_wait_min":  17.4,
+                                               "t_min":  33.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.1,
+                                               "max_wait_min":  18.4,
+                                               "t_min":  34.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.12,
+                                               "max_wait_min":  19.4,
+                                               "t_min":  35.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.05,
+                                               "max_wait_min":  20.4,
+                                               "t_min":  36.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.99,
+                                               "max_wait_min":  21.4,
+                                               "t_min":  37.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.93,
+                                               "max_wait_min":  22.4,
+                                               "t_min":  38.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.99,
+                                               "max_wait_min":  20.1,
+                                               "t_min":  39.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  1.04,
+                                               "max_wait_min":  21.1,
+                                               "t_min":  40.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  1.04,
+                                               "max_wait_min":  22.1,
+                                               "t_min":  41.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.05,
+                                               "max_wait_min":  18.8,
+                                               "t_min":  42.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  1.11,
+                                               "max_wait_min":  19.8,
+                                               "t_min":  43.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.15,
+                                               "max_wait_min":  20.8,
+                                               "t_min":  44.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  0.9,
+                                               "max_wait_min":  21.8,
+                                               "t_min":  45.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.86,
+                                               "max_wait_min":  22.8,
+                                               "t_min":  46.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.91,
+                                               "max_wait_min":  20.0,
+                                               "t_min":  47.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  0.98,
+                                               "max_wait_min":  21.0,
+                                               "t_min":  48.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  0.98,
+                                               "max_wait_min":  22.0,
+                                               "t_min":  49.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  0.92,
+                                               "max_wait_min":  23.0,
+                                               "t_min":  50.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.88,
+                                               "max_wait_min":  24.0,
+                                               "t_min":  51.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.87,
+                                               "max_wait_min":  25.0,
+                                               "t_min":  52.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.85,
+                                               "max_wait_min":  26.0,
+                                               "t_min":  53.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.89,
+                                               "max_wait_min":  9.0,
+                                               "t_min":  54.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  0.94,
+                                               "max_wait_min":  10.0,
+                                               "t_min":  55.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.89,
+                                               "max_wait_min":  11.0,
+                                               "t_min":  56.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.88,
+                                               "max_wait_min":  12.0,
+                                               "t_min":  57.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.88,
+                                               "max_wait_min":  13.0,
+                                               "t_min":  58.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.82,
+                                               "max_wait_min":  14.0,
+                                               "t_min":  59.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.79,
+                                               "max_wait_min":  15.0,
+                                               "t_min":  60.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.79,
+                                               "max_wait_min":  7.5,
+                                               "t_min":  61.0
+                                           }
+                                       ]
+                        },
+                  "C":  {
+                            "buses":  [
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  0.0,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.1,
+                                              "id":  "B05",
+                                              "load":  3,
+                                              "load_pct":  3,
+                                              "location":  "at Tavan Shar",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "HOLD"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  645.1,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  4.4,
+                                              "id":  "B06",
+                                              "load":  13,
+                                              "load_pct":  16,
+                                              "location":  "between Tavan Shar and Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  1975.7,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.1,
+                                              "id":  "S1",
+                                              "load":  20,
+                                              "load_pct":  25,
+                                              "location":  "between Tavan Shar and Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  true,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  2618.5,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  4.4,
+                                              "id":  "S2",
+                                              "load":  16,
+                                              "load_pct":  20,
+                                              "location":  "between Tavan Shar and Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  true,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  3948.1,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.2,
+                                              "id":  "B07",
+                                              "load":  33,
+                                              "load_pct":  41,
+                                              "location":  "at 10th Khoroolol",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "DWELL"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  4016.6,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.4,
+                                              "id":  "B08",
+                                              "load":  57,
+                                              "load_pct":  71,
+                                              "location":  "between 10th Khoroolol and West Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  5040.1,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.3,
+                                              "id":  "B09",
+                                              "load":  23,
+                                              "load_pct":  28,
+                                              "location":  "between 10th Khoroolol and West Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  6025.6,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.9,
+                                              "id":  "B10",
+                                              "load":  26,
+                                              "load_pct":  32,
+                                              "location":  "at West Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "HOLD"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  6297.6,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  1.2,
+                                              "id":  "B11",
+                                              "load":  34,
+                                              "load_pct":  42,
+                                              "location":  "between West Crossroads and State Department Store",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  6653.3,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  0.7,
+                                              "id":  "B12",
+                                              "load":  17,
+                                              "load_pct":  21,
+                                              "location":  "at State Department Store",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "HOLD"
+                                          },
+                                          {
+                                              "bunched":  true,
+                                              "d_m":  6866.1,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.1,
+                                              "id":  "B13",
+                                              "load":  20,
+                                              "load_pct":  25,
+                                              "location":  "between State Department Store and Sukhbaatar Square",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  7800.4,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.5,
+                                              "id":  "B14",
+                                              "load":  22,
+                                              "load_pct":  27,
+                                              "location":  "between Sukhbaatar Square and East Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  8871.7,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.6,
+                                              "id":  "B15",
+                                              "load":  49,
+                                              "load_pct":  61,
+                                              "location":  "between Sukhbaatar Square and East Crossroads",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  9649.4,
+                                              "dir":  "E",
+                                              "express":  false,
+                                              "gap_ahead_min":  6.7,
+                                              "id":  "B16",
+                                              "load":  51,
+                                              "load_pct":  63,
+                                              "location":  "between East Crossroads and Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  11682.3,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  24.3,
+                                              "id":  "B01",
+                                              "load":  33,
+                                              "load_pct":  41,
+                                              "location":  "at Officers\u0027 Palace",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "LAYOVER"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  4330.6,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  3.9,
+                                              "id":  "B02",
+                                              "load":  27,
+                                              "load_pct":  33,
+                                              "location":  "between West Crossroads and 10th Khoroolol",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  3162.8,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  7.8,
+                                              "id":  "B03",
+                                              "load":  36,
+                                              "load_pct":  45,
+                                              "location":  "between 10th Khoroolol and Sapporo",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          },
+                                          {
+                                              "bunched":  false,
+                                              "d_m":  791.1,
+                                              "dir":  "W",
+                                              "express":  false,
+                                              "gap_ahead_min":  2.6,
+                                              "id":  "B04",
+                                              "load":  17,
+                                              "load_pct":  21,
+                                              "location":  "between Sapporo and Tavan Shar",
+                                              "short_turn":  false,
+                                              "standby":  false,
+                                              "state":  "RUN"
+                                          }
+                                      ],
+                            "description":  "Mode B\u0027s holding rule plus an LLM supervisor (Ollama) that is called on anomalies and may hold, express, short-turn or dispatch standby buses. Falls back to mode B\u0027s rules.",
+                            "events":  [
+                                           {
+                                               "bus":  "S2",
+                                               "kind":  "DISPATCH_STANDBY",
+                                               "riders":  null,
+                                               "source":  "llm",
+                                               "stop":  "OFFICERS_PALACE",
+                                               "t_s":  704,
+                                               "text":  "entered service at Officers\u0027 Palace: LLM: Westbound gap at Sapporo-Tavan Shar; longest wait 3.1 min, but risk rising; dispatch standby from Officers\u0027 Palace."
+                                           },
+                                           {
+                                               "bus":  "S1",
+                                               "kind":  "DISPATCH_STANDBY",
+                                               "riders":  null,
+                                               "source":  "llm",
+                                               "stop":  "OFFICERS_PALACE",
+                                               "t_s":  524,
+                                               "text":  "entered service at Officers\u0027 Palace: LLM: Westbound gap at West Crossroads exceeds 6 min; longest wait at 4.0 min, but risk rising; dispatch standby from Off"
+                                           }
+                                       ],
+                            "kpis":  {
+                                         "bunched_buses":  6,
+                                         "delivered":  875,
+                                         "freeze_risk_riders":  0,
+                                         "headway_cv":  1.21,
+                                         "hold_min":  97.4,
+                                         "holds":  57,
+                                         "in_service":  18,
+                                         "max_wait_east_min":  3.8,
+                                         "max_wait_min":  18.1,
+                                         "max_wait_west_min":  18.1,
+                                         "mean_wait_min":  4.0,
+                                         "short_turns":  0,
+                                         "skipped_stops":  1,
+                                         "standby_available":  0,
+                                         "standby_dispatched":  2,
+                                         "target_headway_min":  4.3,
+                                         "transfers":  0,
+                                         "waiting":  116
+                                     },
+                            "label":  "C Â· LLM-assisted dispatch",
+                            "queues":  [
+                                           {
+                                               "index":  0,
+                                               "max_wait_min":  0.9,
+                                               "waiting":  3
+                                           },
+                                           {
+                                               "index":  1,
+                                               "max_wait_min":  3.8,
+                                               "waiting":  14
+                                           },
+                                           {
+                                               "index":  2,
+                                               "max_wait_min":  0.0,
+                                               "waiting":  0
+                                           },
+                                           {
+                                               "index":  3,
+                                               "max_wait_min":  0.6,
+                                               "waiting":  4
+                                           },
+                                           {
+                                               "index":  4,
+                                               "max_wait_min":  0.0,
+                                               "waiting":  0
+                                           },
+                                           {
+                                               "index":  5,
+                                               "max_wait_min":  0.9,
+                                               "waiting":  2
+                                           },
+                                           {
+                                               "index":  6,
+                                               "max_wait_min":  1.1,
+                                               "waiting":  2
+                                           },
+                                           {
+                                               "index":  7,
+                                               "max_wait_min":  0.1,
+                                               "waiting":  1
+                                           },
+                                           {
+                                               "index":  8,
+                                               "max_wait_min":  18.1,
+                                               "waiting":  33
+                                           },
+                                           {
+                                               "index":  9,
+                                               "max_wait_min":  12.2,
+                                               "waiting":  25
+                                           },
+                                           {
+                                               "index":  10,
+                                               "max_wait_min":  7.1,
+                                               "waiting":  23
+                                           },
+                                           {
+                                               "index":  11,
+                                               "max_wait_min":  5.6,
+                                               "waiting":  5
+                                           },
+                                           {
+                                               "index":  12,
+                                               "max_wait_min":  1.6,
+                                               "waiting":  3
+                                           },
+                                           {
+                                               "index":  13,
+                                               "max_wait_min":  1.3,
+                                               "waiting":  1
+                                           }
+                                       ],
+                            "series":  [
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.0,
+                                               "max_wait_min":  0.0,
+                                               "t_min":  0.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.03,
+                                               "max_wait_min":  1.0,
+                                               "t_min":  1.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.07,
+                                               "max_wait_min":  2.0,
+                                               "t_min":  2.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.1,
+                                               "max_wait_min":  2.9,
+                                               "t_min":  3.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.14,
+                                               "max_wait_min":  3.8,
+                                               "t_min":  4.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.18,
+                                               "max_wait_min":  3.7,
+                                               "t_min":  5.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.17,
+                                               "max_wait_min":  4.7,
+                                               "t_min":  6.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.21,
+                                               "max_wait_min":  3.4,
+                                               "t_min":  7.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.16,
+                                               "max_wait_min":  4.0,
+                                               "t_min":  8.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.27,
+                                               "max_wait_min":  3.6,
+                                               "t_min":  9.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.28,
+                                               "max_wait_min":  4.6,
+                                               "t_min":  10.0
+                                           },
+                                           {
+                                               "bunched":  0,
+                                               "headway_cv":  0.36,
+                                               "max_wait_min":  4.4,
+                                               "t_min":  11.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.52,
+                                               "max_wait_min":  4.9,
+                                               "t_min":  12.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.53,
+                                               "max_wait_min":  5.9,
+                                               "t_min":  13.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.51,
+                                               "max_wait_min":  6.9,
+                                               "t_min":  14.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.46,
+                                               "max_wait_min":  7.9,
+                                               "t_min":  15.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.51,
+                                               "max_wait_min":  8.9,
+                                               "t_min":  16.0
+                                           },
+                                           {
+                                               "bunched":  2,
+                                               "headway_cv":  0.53,
+                                               "max_wait_min":  9.9,
+                                               "t_min":  17.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.57,
+                                               "max_wait_min":  10.9,
+                                               "t_min":  18.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.64,
+                                               "max_wait_min":  11.9,
+                                               "t_min":  19.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.7,
+                                               "max_wait_min":  12.9,
+                                               "t_min":  20.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.72,
+                                               "max_wait_min":  13.9,
+                                               "t_min":  21.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.73,
+                                               "max_wait_min":  14.9,
+                                               "t_min":  22.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  0.76,
+                                               "max_wait_min":  15.9,
+                                               "t_min":  23.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  0.79,
+                                               "max_wait_min":  16.9,
+                                               "t_min":  24.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  0.85,
+                                               "max_wait_min":  17.9,
+                                               "t_min":  25.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  0.91,
+                                               "max_wait_min":  18.9,
+                                               "t_min":  26.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.92,
+                                               "max_wait_min":  19.9,
+                                               "t_min":  27.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  0.96,
+                                               "max_wait_min":  12.4,
+                                               "t_min":  28.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.05,
+                                               "max_wait_min":  13.4,
+                                               "t_min":  29.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.14,
+                                               "max_wait_min":  14.4,
+                                               "t_min":  30.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.19,
+                                               "max_wait_min":  15.4,
+                                               "t_min":  31.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.24,
+                                               "max_wait_min":  16.4,
+                                               "t_min":  32.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.29,
+                                               "max_wait_min":  17.4,
+                                               "t_min":  33.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.28,
+                                               "max_wait_min":  18.4,
+                                               "t_min":  34.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.23,
+                                               "max_wait_min":  19.4,
+                                               "t_min":  35.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.17,
+                                               "max_wait_min":  20.4,
+                                               "t_min":  36.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.18,
+                                               "max_wait_min":  21.4,
+                                               "t_min":  37.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.18,
+                                               "max_wait_min":  22.4,
+                                               "t_min":  38.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.2,
+                                               "max_wait_min":  23.4,
+                                               "t_min":  39.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.22,
+                                               "max_wait_min":  24.4,
+                                               "t_min":  40.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  1.22,
+                                               "max_wait_min":  25.4,
+                                               "t_min":  41.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.2,
+                                               "max_wait_min":  26.4,
+                                               "t_min":  42.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  1.22,
+                                               "max_wait_min":  27.4,
+                                               "t_min":  43.0
+                                           },
+                                           {
+                                               "bunched":  3,
+                                               "headway_cv":  1.29,
+                                               "max_wait_min":  20.8,
+                                               "t_min":  44.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.27,
+                                               "max_wait_min":  21.8,
+                                               "t_min":  45.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.27,
+                                               "max_wait_min":  22.8,
+                                               "t_min":  46.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.29,
+                                               "max_wait_min":  20.0,
+                                               "t_min":  47.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.33,
+                                               "max_wait_min":  21.0,
+                                               "t_min":  48.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.28,
+                                               "max_wait_min":  22.0,
+                                               "t_min":  49.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.28,
+                                               "max_wait_min":  23.0,
+                                               "t_min":  50.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.29,
+                                               "max_wait_min":  24.0,
+                                               "t_min":  51.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.27,
+                                               "max_wait_min":  25.0,
+                                               "t_min":  52.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.21,
+                                               "max_wait_min":  15.4,
+                                               "t_min":  53.0
+                                           },
+                                           {
+                                               "bunched":  7,
+                                               "headway_cv":  1.23,
+                                               "max_wait_min":  16.4,
+                                               "t_min":  54.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.26,
+                                               "max_wait_min":  17.4,
+                                               "t_min":  55.0
+                                           },
+                                           {
+                                               "bunched":  5,
+                                               "headway_cv":  1.23,
+                                               "max_wait_min":  18.4,
+                                               "t_min":  56.0
+                                           },
+                                           {
+                                               "bunched":  8,
+                                               "headway_cv":  1.21,
+                                               "max_wait_min":  19.4,
+                                               "t_min":  57.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.19,
+                                               "max_wait_min":  20.4,
+                                               "t_min":  58.0
+                                           },
+                                           {
+                                               "bunched":  4,
+                                               "headway_cv":  1.19,
+                                               "max_wait_min":  21.4,
+                                               "t_min":  59.0
+                                           },
+                                           {
+                                               "bunched":  8,
+                                               "headway_cv":  1.2,
+                                               "max_wait_min":  22.4,
+                                               "t_min":  60.0
+                                           },
+                                           {
+                                               "bunched":  6,
+                                               "headway_cv":  1.2,
+                                               "max_wait_min":  17.8,
+                                               "t_min":  61.0
+                                           }
+                                       ]
+                        }
+              },
+    "outside_temp_c":  -30.0,
+    "paused":  false,
+    "run_id":  "947ddbaf",
+    "sim_speed":  20.0,
+    "sim_time_s":  3682.0
+}

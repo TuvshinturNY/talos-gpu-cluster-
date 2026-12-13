@@ -33,6 +33,8 @@ pub struct Runner {
     pub sims: [Simulation; 3],
     pub generation: u64,
     pub run_id: String,
+    /// Simulated seconds per wall-clock second; 0 pauses. Survives restarts of the run.
+    pub speed: f64,
     next_snapshot: f64,
 }
 
@@ -58,7 +60,9 @@ impl Runner {
     pub fn new(settings: Arc<Settings>) -> Self {
         let corridor = Arc::new(Corridor::new());
         let sims = build_sims(&settings, &corridor);
-        let mut r = Runner { settings, corridor, sims, generation: 0, run_id: String::new(), next_snapshot: 0.0 };
+        let speed = settings.sim_speed;
+        let mut r =
+            Runner { settings, corridor, sims, generation: 0, run_id: String::new(), speed, next_snapshot: 0.0 };
         r.reset();
         r
     }
@@ -146,7 +150,8 @@ impl Runner {
             "run_id": self.run_id,
             "sim_time_s": a.t.round(),
             "clock": a.clock(),
-            "sim_speed": s.sim_speed,
+            "sim_speed": self.speed,
+            "paused": self.speed == 0.0,
             "duration_min": s.sim_duration_min,
             "outside_temp_c": s.outside_temp_c,
             "freeze_risk_wait_min": s.freeze_risk_wait_min,

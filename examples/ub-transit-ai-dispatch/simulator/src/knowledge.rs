@@ -80,7 +80,7 @@ pub const PLAYBOOK: [(&str, &str, &str); 10] = [
         "after-jam-release",
         "Spacing a released bunch",
         "When a jam clears, the buses it held arrive in the centre together. Space them by holding the second and \
-      third buses at Barilgachdiin Talbai.",
+      third buses at West Crossroads.",
     ),
     (
         "terminal-headway",

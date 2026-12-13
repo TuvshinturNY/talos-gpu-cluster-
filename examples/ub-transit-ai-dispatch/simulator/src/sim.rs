@@ -89,6 +89,13 @@ pub struct Event {
     pub t_s: i64,
     pub kind: String,
     pub bus: String,
+    /// Stop key where it happened, so UIs can show the stop name in their own language.
+    pub stop: &'static str,
+    /// Riders affected (short-turn transfers), if any.
+    pub riders: Option<u32>,
+    /// Who decided: "rule", "fallback" or "llm" for standby buses; "llm" for short-turns.
+    pub source: &'static str,
+    /// English description, for logs.
     pub text: String,
 }
 
@@ -401,7 +408,7 @@ impl Simulation {
             self.counters.short_turns += 1;
             self.buses[i].short_turn = false;
             let text = format!("turned back at {}, {transfer} riders transferred", point.stop().name);
-            self.event("SHORT_TURN", i, text);
+            self.event("SHORT_TURN", i, point.stop().key, Some(transfer), "llm", text);
             point = &c.points[mirror];
             self.buses[i].pos = point.pos;
         }
@@ -458,7 +465,7 @@ impl Simulation {
     }
 
     // ---------------------------------------------------------------- actions
-    pub fn dispatch_standby(&mut self, terminal_key: &str, reason: &str) -> bool {
+    pub fn dispatch_standby(&mut self, terminal_key: &str, source: &'static str, reason: &str) -> bool {
         let c = self.corridor.clone();
         let (Some(point), Some(i)) =
             (c.terminal(terminal_key), self.buses.iter().position(|b| b.state == BusState::Depot))
@@ -477,7 +484,7 @@ impl Simulation {
         self.board(i, point.index);
         self.counters.standby_dispatched += 1;
         let text = format!("entered service at {}: {reason}", point.stop().name);
-        self.event("DISPATCH_STANDBY", i, text);
+        self.event("DISPATCH_STANDBY", i, point.stop().key, None, source, text);
         true
     }
 
@@ -486,11 +493,22 @@ impl Simulation {
         self.jam_end = self.t + self.settings.jam_duration_min * 60.0;
     }
 
-    fn event(&mut self, kind: &str, bus: usize, text: String) {
+    fn event(
+        &mut self,
+        kind: &str,
+        bus: usize,
+        stop: &'static str,
+        riders: Option<u32>,
+        source: &'static str,
+        text: String,
+    ) {
         self.events.push_front(Event {
             t_s: self.t.round() as i64,
             kind: kind.into(),
             bus: self.buses[bus].id.clone(),
+            stop,
+            riders,
+            source,
             text,
         });
         self.events.truncate(40);

@@ -1,0 +1,36 @@
+# Machine config patch: single-node Talos in a Hyper-V Generation 2 VM, without a GPU.
+#
+# Hybrid mode: use this when the host has no spare disk for bare-metal Talos. The cluster runs
+# in the VM, and LLM inference runs on the host's GPU (for example Ollama for Windows), which
+# workloads reach over the LAN. See README "Hybrid mode".
+#
+# Values to set for your environment:
+#   192.168.1.21/24  VM IP on the LAN (the VM is attached to an external virtual switch)
+#   192.168.1.1      gateway and first DNS server
+machine:
+  install:
+    disk: /dev/sda            # the VM's only virtual disk; the ISO is /dev/sr0
+    wipe: false
+  network:
+    hostname: talos-vm-01
+    nameservers:
+      - 192.168.1.1
+      - 1.1.1.1
+    interfaces:
+      - deviceSelector:
+          driver: hv_netvsc   # Hyper-V synthetic network adapter
+          physical: true
+        dhcp: false
+        addresses:
+          - 192.168.1.21/24
+        routes:
+          - network: 0.0.0.0/0
+            gateway: 192.168.1.1
+  kubelet:
+    extraMounts:
+      - destination: /var/mnt/local-path-provisioner
+        type: bind
+        source: /var/mnt/local-path-provisioner
+        options: [bind, rshared, rw]
+cluster:
+  allowSchedulingOnControlPlanes: true

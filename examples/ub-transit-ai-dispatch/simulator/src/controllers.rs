@@ -117,11 +117,11 @@ impl Headway {
 
     fn periodic(&mut self, sim: &mut Simulation) {
         if self.standby_rule {
-            self.standby_into_largest_gap(sim, "rule: gap wider than 2.2 target headways");
+            self.standby_into_largest_gap(sim, "rule", "rule: gap wider than 2.2 target headways");
         }
     }
 
-    pub fn standby_into_largest_gap(&mut self, sim: &mut Simulation, reason: &str) -> bool {
+    pub fn standby_into_largest_gap(&mut self, sim: &mut Simulation, source: &'static str, reason: &str) -> bool {
         if sim.standby_available() == 0 || sim.t < self.next_standby_t {
             return false;
         }
@@ -152,7 +152,7 @@ impl Headway {
             .min_by(|a, b| a.1.total_cmp(&b.1))
             .map(|(key, _)| key);
         if let Some(key) = best
-            && sim.dispatch_standby(key, reason)
+            && sim.dispatch_standby(key, source, reason)
         {
             self.next_standby_t = sim.t + STANDBY_COOLDOWN_S;
             return true;
@@ -178,7 +178,12 @@ pub struct ActionOutcome {
     pub stops: Option<i64>,
     pub reason: String,
     pub applied: bool,
+    /// Stable machine-readable result, for translated UIs (e.g. "hold_set", "no_standby").
+    pub code: &'static str,
+    /// English explanation of the result.
     pub note: String,
+    /// Stop key, for actions tied to a stop (short-turns).
+    pub stop: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -229,7 +234,7 @@ impl LlmAssisted {
 
     fn periodic(&mut self, sim: &mut Simulation) {
         if !self.llm_enabled || self.llm_ok == Some(false) {
-            self.base.standby_into_largest_gap(sim, "fallback rule: LLM unavailable");
+            self.base.standby_into_largest_gap(sim, "fallback", "fallback rule: LLM unavailable");
         }
         if !self.llm_enabled || self.in_flight || sim.t - self.last_request_t < self.cooldown_s {
             return;
@@ -291,7 +296,7 @@ impl LlmAssisted {
                 entry.assessment = decision.assessment.clone();
                 for (n, action) in decision.actions.iter().enumerate() {
                     let outcome = if n >= MAX_ACTIONS_PER_DECISION {
-                        outcome(action, false, "more than 3 actions")
+                        outcome(action, false, "too_many", "more than 3 actions")
                     } else {
                         self.apply(sim, action)
                     };
@@ -311,27 +316,27 @@ impl LlmAssisted {
     /// Validate one action against the current state, then apply it.
     pub fn apply(&mut self, sim: &mut Simulation, a: &Action) -> ActionOutcome {
         match a.action {
-            ActionName::NoAction => return outcome(a, true, ""),
+            ActionName::NoAction => return outcome(a, true, "ok", ""),
             ActionName::DispatchStandby => {
                 let terminal = a.terminal.as_deref().unwrap_or_default();
                 if sim.corridor.terminal(terminal).is_none() {
-                    return outcome(a, false, "unknown terminal");
+                    return outcome(a, false, "unknown_terminal", "unknown terminal");
                 }
                 if sim.standby_available() == 0 {
-                    return outcome(a, false, "no standby bus left");
+                    return outcome(a, false, "no_standby", "no standby bus left");
                 }
                 let reason: String = format!("LLM: {}", a.reason).chars().take(120).collect();
-                sim.dispatch_standby(terminal, &reason);
-                return outcome(a, true, "");
+                sim.dispatch_standby(terminal, "llm", &reason);
+                return outcome(a, true, "standby_sent", "");
             }
             _ => {}
         }
 
         let Some(i) = a.bus_id.as_deref().and_then(|id| sim.bus_index(id)) else {
-            return outcome(a, false, "bus not in service");
+            return outcome(a, false, "bus_not_in_service", "bus not in service");
         };
         if sim.buses[i].state == BusState::Depot {
-            return outcome(a, false, "bus not in service");
+            return outcome(a, false, "bus_not_in_service", "bus not in service");
         }
         let corridor = sim.corridor.clone();
         let points = &corridor.points;
@@ -341,41 +346,44 @@ impl LlmAssisted {
             ActionName::HoldAtStop => {
                 let seconds = (a.seconds.unwrap_or(60) as f64).clamp(MIN_LLM_HOLD_S, MAX_LLM_HOLD_S);
                 if sim.buses[i].load as f64 > 0.85 * CAPACITY as f64 {
-                    return outcome(a, false, "bus over 85% full");
+                    return outcome(a, false, "bus_too_full_hold", "bus over 85% full");
                 }
                 sim.buses[i].forced_hold_s = seconds;
-                outcome(a, true, &format!("hold {} s at next departure", seconds as i64))
+                outcome(a, true, "hold_set", &format!("hold {} s at next departure", seconds as i64))
             }
             ActionName::ExpressSkip => {
                 let stops = a.stops.unwrap_or(1).clamp(1, 3) as usize;
                 let bus = &sim.buses[i];
                 if bus.short_turn {
-                    return outcome(a, false, "bus is short-turning");
+                    return outcome(a, false, "bus_short_turning", "bus is short-turning");
                 }
                 if (0..stops).any(|k| points[(bus.next + k) % n].terminal) {
-                    return outcome(a, false, "a terminal is within the skipped stops");
+                    return outcome(a, false, "terminal_in_skip", "a terminal is within the skipped stops");
                 }
                 sim.buses[i].skip_stops = stops as u32;
-                outcome(a, true, &format!("skip next {stops} stop(s)"))
+                outcome(a, true, "skip_set", &format!("skip next {stops} stop(s)"))
             }
             ActionName::ShortTurn => {
                 if sim.t < self.next_short_turn_t {
-                    return outcome(a, false, "short-turn limit: one per 10 min");
+                    return outcome(a, false, "short_turn_limit", "short-turn limit: one per 10 min");
                 }
                 let bus = &sim.buses[i];
                 let next = &points[bus.next];
                 if bus.at.is_some() || next.terminal || next.mirror.is_none() {
-                    return outcome(a, false, "no intermediate stop ahead to turn at");
+                    return outcome(a, false, "no_turn_stop", "no intermediate stop ahead to turn at");
                 }
                 if bus.load as f64 > 0.5 * CAPACITY as f64 {
-                    return outcome(a, false, "bus over half full; too many transfers");
+                    return outcome(a, false, "bus_too_full_turn", "bus over half full; too many transfers");
                 }
-                let name = next.stop().name;
+                let (name, key) = (next.stop().name, next.stop().key);
                 let bus = &mut sim.buses[i];
                 bus.short_turn = true;
                 bus.skip_stops = 0;
                 self.next_short_turn_t = sim.t + SHORT_TURN_COOLDOWN_S;
-                outcome(a, true, &format!("turn back at {name}"))
+                ActionOutcome {
+                    stop: Some(key.into()),
+                    ..outcome(a, true, "turn_set", &format!("turn back at {name}"))
+                }
             }
             ActionName::NoAction | ActionName::DispatchStandby => unreachable!("handled above"),
         }
@@ -393,7 +401,7 @@ impl LlmAssisted {
     }
 }
 
-fn outcome(a: &Action, applied: bool, note: &str) -> ActionOutcome {
+fn outcome(a: &Action, applied: bool, code: &'static str, note: &str) -> ActionOutcome {
     ActionOutcome {
         action: a.action,
         bus_id: a.bus_id.clone(),
@@ -402,6 +410,8 @@ fn outcome(a: &Action, applied: bool, note: &str) -> ActionOutcome {
         stops: a.stops,
         reason: a.reason.clone(),
         applied,
+        code,
         note: note.to_string(),
+        stop: None,
     }
 }

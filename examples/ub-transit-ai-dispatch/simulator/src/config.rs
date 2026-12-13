@@ -53,7 +53,7 @@ impl Default for Settings {
             sim_duration_min: 90.0,
             seed: 42,
             outside_temp_c: -30.0,
-            fleet_size: 12,
+            fleet_size: 16,
             standby_buses: 2,
             jam_start_min: 8.0,
             jam_duration_min: 25.0,

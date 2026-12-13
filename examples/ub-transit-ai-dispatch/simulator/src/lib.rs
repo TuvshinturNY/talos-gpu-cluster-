@@ -11,6 +11,7 @@ pub mod corridor;
 pub mod knowledge;
 pub mod llm;
 pub mod rng;
+pub mod route;
 pub mod runner;
 pub mod server;
 pub mod sim;

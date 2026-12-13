@@ -13,9 +13,24 @@ side by side on the same passengers and the same jam:
 Mode B is included on purpose. The fair question for an LLM controller isn't "is it better than doing nothing?" but
 "is it better than a simple rule?" The demo shows the answer for your hardware and model.
 
-> **Everything here is synthetic.** Stop positions are approximate, and passenger rates, the jam, the -30 °C effects,
-> the 20-minute "freeze-risk" threshold and the dispatcher playbook are illustrative. None of it is data from
-> Ulaanbaatar's bus operator, and the threshold is not a medical guideline.
+**The road is real; the traffic is not.** The route follows the actual streets (Moscow Street, then Peace Avenue,
+11.7 km from Tavan Shar to Officers' Palace) and the eight stops are OpenStreetMap bus stops:
+
+| Stop | Монгол |
+|---|---|
+| Tavan Shar | Таван шар |
+| Sapporo | Саппоро |
+| 10th Khoroolol | 10-р хороолол |
+| West Crossroads | Баруун 4 зам |
+| State Department Store | Улсын их дэлгүүр |
+| Sukhbaatar Square | Сүхбаатарын талбай |
+| East Crossroads | Зүүн 4 зам |
+| Officers' Palace | Офицеруудын ордон |
+
+> Passenger rates, the jam, the -30 °C effects, the 20-minute "freeze-risk" threshold and the dispatcher playbook are
+> illustrative. None of it is data from Ulaanbaatar's bus operator, and the threshold is not a medical guideline.
+> Route geometry: © OpenStreetMap contributors (ODbL), driving route computed with OSRM; see
+> [`simulator/src/route.rs`](simulator/src/route.rs).
 
 ## What you'll see
 
@@ -23,14 +38,15 @@ Headless run, seed 42, 90 simulated minutes, jam from minute 8 to minute 33 (`ca
 
 | | Peak wait | Mean wait | Mean headway CV | Riders delivered |
 |---|---|---|---|---|
-| A · Static schedule | 39.2 min | 7.1 min | 1.61 | 1,453 |
-| B · Rule-based | 28.8 min | 4.1 min | 1.04 | 1,699 |
-| C · without the LLM (fallback) | 28.8 min | 4.1 min | 1.04 | 1,699 |
+| A · Static schedule | 34.2 min | 6.1 min | 1.14 | 1,454 |
+| B · Rule-based | 26.0 min | 3.9 min | 0.78 | 1,589 |
+| C · without the LLM (fallback) | 26.0 min | 3.9 min | 0.78 | 1,589 |
 
-* **Mode A bunches.** The jam stacks 5–6 buses bumper to bumper. Once it clears, the bunch stays together: the lead bus
-  finds every platform full and dwells longer, while the buses behind find them empty and catch up. By 09:00, 10 of 12
-  buses are bunched and 177 riders have waited over 20 minutes.
-* **Mode B recovers part of it**, at the price of 100+ holds.
+* **Mode A bunches.** The jam stacks buses bumper to bumper near Sapporo. Once it clears, the bunch stays together: the
+  lead bus finds every platform full and dwells longer, while the buses behind find them empty and catch up. By 09:00
+  the westbound side has a 32.6-minute wait and 36 riders have waited over 20 minutes.
+* **Mode B recovers part of it**, at the price of 85 holds: the longest wait at 09:00 is 16.1 minutes, and nobody has
+  waited over 20.
 * **Mode C** equals B when the LLM is off; that is the fallback. With Ollama running, its decisions, latency and
   how stale each decision was appear in the dispatch log. Whether it beats B is what the demo measures. No result is
   claimed here.
@@ -41,7 +57,7 @@ Headless run, seed 42, 90 simulated minutes, jam from minute 8 to minute 33 (`ca
             ┌──────────────── namespace ub-transit-demo (Pod Security: restricted) ──────────────┐
  browser ──▶│ Service ub-transit-sim (NodePort 30080)                                           │
  (laptop,   │   └─ ub-transit-sim · Rust binary, CPU only, ~7 MiB RSS                           │
-  phone)    │        ├─ simulation: 3 modes × 12 buses, 1 s steps, ×20 clock, deterministic seed │
+  phone)    │        ├─ simulation: 3 modes × 16 buses, 1 s steps, ×20 clock, deterministic seed │
             │        ├─ /api/state polled by the dashboard every 0.5 s                          │
             │        ├─ on anomaly ──▶ retrieval ──▶ LLM ──▶ validator ──▶ mode C                │
             │        └─ audit log ──▶ postgres (pgvector) · StatefulSet · CPU only · 2 Gi       │
@@ -183,6 +199,32 @@ kubectl -n ub-transit-demo rollout status deployment/ub-transit-sim
 **4. Open the dashboard** at `http://<node-ip>:30080` (`http://192.168.1.20:30080` with the repository defaults), from
 a laptop or phone on the same network.
 
+### Hybrid mode: Ollama outside the cluster
+
+If the cluster has no GPU (for example Talos in a Hyper-V VM, see the
+[repository README](../../README.md#hybrid-mode-no-spare-disk)), point the demo at an Ollama on another machine:
+
+```sh
+# edit OLLAMA_URL and LLM_MODEL in the overlay first
+kubectl apply -k examples/ub-transit-ai-dispatch/overlays/external-ollama/
+```
+The overlay switches to `qwen3:4b-instruct-2507-q4_K_M`, because a desktop also uses part of the VRAM, and raises the
+LLM timeout to 180 s: the first call after Ollama starts loads the model and took about 146 s on an RTX 2070 SUPER.
+
+## Dashboard
+
+* **The question first.** The page opens with a one-sentence answer: which method has the shortest longest-wait right
+  now. Below it: a ranked comparison, a live map, a chart over the morning and a plain-language decision feed.
+* **Real map.** OpenStreetMap tiles (loaded by the viewer's browser, so the map background needs internet; buses still
+  move without it), the real route, bus icons on their side of the road, bubbles at stops sized by waiting riders and
+  colored by the longest wait.
+* **English and Mongolian.** Switch at the top right, or open `?lang=mn`. Everything except the AI's free-text
+  reasoning is translated: decisions and safety-check results come from the API as codes and are worded by the page.
+* **Controls** (when `ALLOW_CONTROLS=true`): pause, speed ×5 to ×40 (`POST /api/speed?value=N`), start the jam,
+  restart.
+* No build step: one HTML file plus a vendored copy of [Leaflet](https://leafletjs.com) 1.9.4 (BSD-2-Clause, see
+  `simulator/static/vendor/LICENSE-leaflet.txt`), embedded in the binary.
+
 ## Verify
 
 ```sh
@@ -231,7 +273,7 @@ All settings are environment variables, set in the [ConfigMap](k8s/simulator-dep
 | `SIM_DURATION_MIN` | `90` | the run restarts after this many simulated minutes |
 | `SIM_SEED` | `42` | random seed shared by all modes |
 | `OUTSIDE_TEMP_C` | `-30` | slows driving (10% at -30 °C) and boarding (+50%) |
-| `FLEET_SIZE` / `STANDBY_BUSES` | `12` / `2` | |
+| `FLEET_SIZE` / `STANDBY_BUSES` | `16` / `2` | |
 | `JAM_START_MIN` / `JAM_DURATION_MIN` / `JAM_SPEED_FACTOR` | `8` / `25` / `0.15` | eastbound Sapporo → 10th Khoroolol |
 | `FREEZE_RISK_WAIT_MIN` | `20` | illustrative long-wait threshold |
 | `LLM_ENABLED` | `true` | `false` runs mode C on rules only |
@@ -256,15 +298,18 @@ All settings are environment variables, set in the [ConfigMap](k8s/simulator-dep
 
 ```
 simulator/
-  src/corridor.rs     stops, coordinates, loop geometry
+  src/corridor.rs     stops (OpenStreetMap), distances along the road, loop geometry
+  src/route.rs        the road path, 222 points (OSRM over OpenStreetMap, ODbL)
   src/sim.rs          simulation engine and KPIs
   src/controllers.rs  modes A/B/C, action validator
   src/llm.rs          Ollama client, prompt, schema
   src/knowledge.rs    playbook, CPU embeddings, pgvector, audit log
   src/runner.rs       three modes on one clock
   src/server.rs       axum API, real-time clock, LLM tasks
-  static/index.html   dashboard (no build step; embedded in the binary)
+  static/index.html   dashboard, English and Mongolian (no build step; embedded in the binary)
+  static/vendor/      Leaflet 1.9.4 and its license
   tests/behaviour.rs  behavioural tests (bunching, rule benefit, validation, fallback)
   Dockerfile          rust:1-slim build → distroless/cc runtime
-k8s/                  namespace, postgres-pgvector, simulator, kustomization
+k8s/                  namespace, postgres-pgvector, simulator, kustomization (base)
+overlays/external-ollama/  use an Ollama outside the cluster (hybrid mode)
 ```

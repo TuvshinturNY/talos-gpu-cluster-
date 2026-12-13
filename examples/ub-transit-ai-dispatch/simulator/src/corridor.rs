@@ -1,14 +1,18 @@
-//! Peace Avenue (Enkhtaivan Avenue) corridor geometry.
+//! Peace Avenue (Энх тайвны өргөн чөлөө) corridor geometry, on the real road.
 //!
-//! Coordinates are approximate and only set stop spacing. They are not survey data, and the
-//! passenger rates are illustrative rush-hour values, not measurements from Ulaanbaatar's
-//! bus operator.
+//! Stop coordinates are OpenStreetMap bus stops snapped to the eastbound carriageway, and the
+//! road path ([`ROUTE`]) is an OSRM driving route over OpenStreetMap data (© OpenStreetMap
+//! contributors, ODbL). Distances along the corridor are measured along that path.
+//! Passenger rates and alighting shares are illustrative rush-hour values, not measurements
+//! from Ulaanbaatar's bus operator.
 //!
-//! The route is a one-dimensional loop: eastbound from Tavan Shar to Officers' Palace
-//! (0..L metres), then westbound back to Tavan Shar (L..2L). Each intermediate stop has one
+//! The simulation treats the route as a one-dimensional loop: eastbound from Tavan Shar to
+//! Officers' Palace (0..L metres), then westbound back (L..2L). Each intermediate stop has one
 //! platform ("stop point") per direction; the two terminals have one each.
 
 use serde_json::{Value, json};
+
+pub use crate::route::ROUTE;
 
 pub struct Stop {
     pub key: &'static str,
@@ -22,85 +26,39 @@ pub struct Stop {
     pub alight_west: f64, // share of riders on a westbound bus who get off here
 }
 
-/// West to east. Morning rush: residential west, jobs in the centre.
-pub const STOPS: [Stop; 7] = [
+const fn stop(
+    key: &'static str,
+    name: &'static str,
+    name_mn: &'static str,
+    lat: f64,
+    lon: f64,
+    rates: (f64, f64),
+    alight: (f64, f64),
+) -> Stop {
     Stop {
-        key: "TAVAN_SHAR",
-        name: "Tavan Shar",
-        name_mn: "Таван шар",
-        lat: 47.9146,
-        lon: 106.8602,
-        rate_east: 4.0,
-        rate_west: 0.0,
-        alight_east: 0.0,
-        alight_west: 1.0,
-    },
-    Stop {
-        key: "SAPPORO",
-        name: "Sapporo",
-        name_mn: "Саппоро",
-        lat: 47.9152,
-        lon: 106.8770,
-        rate_east: 3.5,
-        rate_west: 0.8,
-        alight_east: 0.08,
-        alight_west: 0.35,
-    },
-    Stop {
-        key: "10TH_KHOROOLOL",
-        name: "10th Khoroolol",
-        name_mn: "10-р хороолол",
-        lat: 47.9158,
-        lon: 106.8890,
-        rate_east: 3.0,
-        rate_west: 1.0,
-        alight_east: 0.12,
-        alight_west: 0.30,
-    },
-    Stop {
-        key: "BARILGACHDIIN_TALBAI",
-        name: "Barilgachdiin Talbai",
-        name_mn: "Барилгачдын талбай",
-        lat: 47.9167,
-        lon: 106.9000,
-        rate_east: 2.5,
-        rate_west: 1.5,
-        alight_east: 0.20,
-        alight_west: 0.20,
-    },
-    Stop {
-        key: "IKH_DELGUUR",
-        name: "State Department Store",
-        name_mn: "Их дэлгүүр",
-        lat: 47.9166,
-        lon: 106.9085,
-        rate_east: 1.5,
-        rate_west: 2.2,
-        alight_east: 0.30,
-        alight_west: 0.15,
-    },
-    Stop {
-        key: "SUKHBAATAR_SQUARE",
-        name: "Sukhbaatar Square",
-        name_mn: "Сүхбаатарын талбай",
-        lat: 47.9180,
-        lon: 106.9172,
-        rate_east: 1.0,
-        rate_west: 2.8,
-        alight_east: 0.35,
-        alight_west: 0.10,
-    },
-    Stop {
-        key: "OFFICERS_PALACE",
-        name: "Officers' Palace",
-        name_mn: "Офицеруудын ордон",
-        lat: 47.9192,
-        lon: 106.9420,
-        rate_east: 0.0,
-        rate_west: 2.0,
-        alight_east: 1.0,
-        alight_west: 0.0,
-    },
+        key,
+        name,
+        name_mn,
+        lat,
+        lon,
+        rate_east: rates.0,
+        rate_west: rates.1,
+        alight_east: alight.0,
+        alight_west: alight.1,
+    }
+}
+
+/// West to east. Morning rush: homes in the west, jobs in the centre.
+#[rustfmt::skip]
+pub const STOPS: [Stop; 8] = [
+    stop("TAVAN_SHAR",        "Tavan Shar",             "Таван шар",          47.90973, 106.81484, (3.5, 0.0), (0.00, 1.00)),
+    stop("SAPPORO",           "Sapporo",                "Саппоро",            47.91260, 106.85231, (3.0, 0.6), (0.06, 0.30)),
+    stop("10TH_KHOROOLOL",    "10th Khoroolol",         "10-р хороолол",      47.91364, 106.86748, (2.8, 0.8), (0.10, 0.25)),
+    stop("BARUUN_4_ZAM",      "West Crossroads",        "Баруун 4 зам",       47.91518, 106.89525, (2.2, 1.2), (0.18, 0.20)),
+    stop("IKH_DELGUUR",       "State Department Store", "Улсын их дэлгүүр",   47.91591, 106.90360, (1.4, 1.8), (0.25, 0.12)),
+    stop("SUKHBAATAR_SQUARE", "Sukhbaatar Square",      "Сүхбаатарын талбай", 47.91679, 106.91782, (1.0, 2.4), (0.35, 0.08)),
+    stop("ZUUN_4_ZAM",        "East Crossroads",        "Зүүн 4 зам",         47.91887, 106.94140, (0.8, 2.0), (0.30, 0.05)),
+    stop("OFFICERS_PALACE",   "Officers' Palace",       "Офицеруудын ордон",  47.91585, 106.97022, (0.0, 1.6), (1.00, 0.00)),
 ];
 
 /// The traffic-jam event: eastbound, between these two stops.
@@ -136,6 +94,27 @@ pub fn haversine_m(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     2.0 * r * a.sqrt().asin()
 }
 
+/// Cumulative distance in metres at every vertex of [`ROUTE`].
+pub fn route_cumulative_m() -> Vec<f64> {
+    let mut acc = vec![0.0];
+    for w in ROUTE.windows(2) {
+        let d = acc.last().copied().unwrap_or(0.0) + haversine_m(w[0].0, w[0].1, w[1].0, w[1].1);
+        acc.push(d);
+    }
+    acc
+}
+
+/// Distance along the route of the vertex closest to (lat, lon).
+fn distance_along_route(cum: &[f64], lat: f64, lon: f64) -> f64 {
+    let (i, _) = ROUTE
+        .iter()
+        .enumerate()
+        .map(|(i, p)| (i, haversine_m(p.0, p.1, lat, lon)))
+        .min_by(|a, b| a.1.total_cmp(&b.1))
+        .expect("route has points");
+    cum[i]
+}
+
 pub struct StopPoint {
     pub index: usize,
     pub stop: usize, // index into STOPS
@@ -154,7 +133,7 @@ impl StopPoint {
 }
 
 pub struct Corridor {
-    pub stop_dist: Vec<f64>, // physical distance of each stop from Tavan Shar
+    pub stop_dist: Vec<f64>, // distance of each stop from Tavan Shar along the road
     pub length_m: f64,       // one direction
     pub loop_m: f64,
     pub points: Vec<StopPoint>,
@@ -169,11 +148,8 @@ impl Default for Corridor {
 
 impl Corridor {
     pub fn new() -> Self {
-        let mut dist = vec![0.0];
-        for w in STOPS.windows(2) {
-            let d = dist.last().copied().unwrap_or(0.0) + haversine_m(w[0].lat, w[0].lon, w[1].lat, w[1].lon);
-            dist.push(d);
-        }
+        let cum = route_cumulative_m();
+        let dist: Vec<f64> = STOPS.iter().map(|s| distance_along_route(&cum, s.lat, s.lon)).collect();
         let length_m = *dist.last().unwrap();
         let loop_m = 2.0 * length_m;
         let n = STOPS.len();
@@ -220,7 +196,7 @@ impl Corridor {
         if pos < self.length_m { Dir::East } else { Dir::West }
     }
 
-    /// Distance from Tavan Shar along the avenue, for drawing both directions on one axis.
+    /// Distance from Tavan Shar along the road, for drawing both directions on one path.
     pub fn physical_m(&self, pos: f64) -> f64 {
         if pos <= self.length_m { pos } else { self.loop_m - pos }
     }
@@ -242,6 +218,8 @@ impl Corridor {
                 "d_m": crate::r1(self.physical_m(p.pos)), "terminal": p.terminal,
             })).collect::<Vec<_>>(),
             "jam_zone_m": [crate::r1(self.jam_zone.0), crate::r1(self.jam_zone.1)],
+            "route": ROUTE.iter().map(|p| [p.0, p.1]).collect::<Vec<_>>(),
+            "route_attribution": "© OpenStreetMap contributors (ODbL), route via OSRM",
         })
     }
 }

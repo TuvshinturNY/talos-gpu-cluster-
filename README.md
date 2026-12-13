@@ -40,6 +40,8 @@ Design decisions, trade-offs and the full memory budget: **[docs/ARCHITECTURE.md
 | `k8s/local-path-config.patch.yaml` | Points local-path-provisioner at the kubelet-mounted path |
 | `k8s/ollama-values.yaml` | Ollama Helm values sized for 8 GB VRAM |
 | `docs/ARCHITECTURE.md` | Constraints, decisions, memory budget, failure modes |
+| `patches/hyperv-vm.yaml` | Machine config patch for hybrid mode: Talos in a Hyper-V VM, no GPU |
+| `scripts/hyperv/New-TalosVm.ps1` | Creates that VM, plus a firewall rule that lets only the VM reach Ollama on the host |
 | `examples/ub-transit-ai-dispatch/` | Demo workload: Ulaanbaatar bus-bunching simulation (Rust) with rule-based vs LLM-assisted dispatch, pgvector, CPU embeddings |
 
 ## Examples
@@ -249,6 +251,49 @@ Summary. The derivation is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#4-vram
 
 Out of scope on this hardware: 12B+ dense models, and MoE models such as gpt-oss-20b or Qwen3-30B-A3B. They need CPU offload, and
 16 GB of system RAM is too little.
+
+## Hybrid mode (no spare disk)
+
+No free disk for bare-metal Talos yet? Run the cluster in a Hyper-V VM and inference on the Windows host's GPU with
+Ollama for Windows. You lose the in-cluster GPU path (GPU Operator, RuntimeClass) until you move to bare metal, but
+everything else, including the demo, runs, and Windows stays usable.
+
+```
+ Windows host ── Ollama for Windows ── RTX GPU (qwen3 4B: 100% GPU; nomic-embed-text: 100% CPU)
+      │ :11434, firewall: VM IP only
+ Hyper-V VM ── Talos (single node, no GPU) ── simulator, Postgres/pgvector, storage
+```
+
+1. **Boot media.** A plain Talos image is enough for the VM (no NVIDIA extensions):
+   `https://factory.talos.dev/image/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba/v1.11.3/metal-amd64.iso`
+   (the "no customization" schematic).
+2. **Create the VM** from an Administrator PowerShell. Static memory, Secure Boot off, attached to an external switch:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File scripts\hyperv\New-TalosVm.ps1 -IsoPath C:\path\to\metal-amd64.iso
+   ```
+3. **Install and bootstrap** with `patches/hyperv-vm.yaml` (VM IP `192.168.1.21` by default), exactly like steps 2–3
+   above, using the maintenance IP shown on the VM console:
+   ```sh
+   talosctl gen config talos-vm https://192.168.1.21:6443 --config-patch @patches/hyperv-vm.yaml \
+     --install-image factory.talos.dev/metal-installer/376567988ad370138ad8b2698212367b8edcb69b5fd68c80be1f2ec7d603b4ba:v1.11.3 \
+     --output-dir _out-vm
+   talosctl apply-config --insecure -n <maintenance-ip> --file _out-vm/controlplane.yaml
+   ```
+   Then `talosctl bootstrap`, `talosctl kubeconfig`, and the storage part of step 6. Skip steps 4–5 (no GPU in the VM).
+4. **Ollama on Windows.** Set these user environment variables, then start Ollama:
+   `OLLAMA_HOST=0.0.0.0:11434`, `OLLAMA_FLASH_ATTENTION=1`, `OLLAMA_KV_CACHE_TYPE=q8_0`, `OLLAMA_CONTEXT_LENGTH=8192`,
+   `OLLAMA_NUM_PARALLEL=1`, `OLLAMA_MAX_LOADED_MODELS=2`, `OLLAMA_KEEP_ALIVE=30m`. Pull
+   `qwen3:4b-instruct-2507-q4_K_M` and `nomic-embed-text`.
+   * Binding to `0.0.0.0` exposes an API without authentication. Keep only the script's rule (VM IP only), and disable
+     any broader `ollama.exe` allow rules Windows created: `Disable-NetFirewallRule -DisplayName 'ollama.exe'`.
+   * Use the 4B model: the desktop also uses VRAM, so Qwen3-8B with 8K context does not fit comfortably.
+5. **Deploy the demo** with the
+   [`external-ollama` overlay](examples/ub-transit-ai-dispatch/overlays/external-ollama/kustomization.yaml), with
+   `OLLAMA_URL` set to the host's LAN IP (reserve it on your router).
+
+Measured on the reference build (RTX 2070 SUPER, desktop running): a warm dispatch decision takes about 2.5 s, at about
+92 tokens/s of output. The first call after Ollama starts took 146 s (model load plus CUDA start-up), hence the longer
+timeout in the overlay.
 
 ## Upgrades
 

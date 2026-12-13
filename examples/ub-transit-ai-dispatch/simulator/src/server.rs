@@ -5,16 +5,19 @@
 //! GET  /api/state      live state of all three modes
 //! POST /api/reset      restart the run          (only if ALLOW_CONTROLS=true)
 //! POST /api/jam        start the jam right now  (only if ALLOW_CONTROLS=true)
+//! POST /api/speed?value=N  simulated seconds per second: 0 (pause), 5, 10, 20 or 40 (controls only)
+//! GET  /static/vendor/leaflet.{js,css}  map library (Leaflet 1.9.4, BSD-2-Clause), embedded
 //! GET  /healthz        liveness/readiness
 
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use axum::Router;
-use axum::extract::State;
-use axum::http::StatusCode;
+use axum::extract::{Query, State};
+use axum::http::{StatusCode, header};
 use axum::response::{Html, IntoResponse, Json, Response};
 use axum::routing::{get, post};
+use serde::Deserialize;
 use serde_json::{Value, json};
 
 use crate::config::Settings;
@@ -24,6 +27,9 @@ use crate::llm::Dispatcher;
 use crate::runner::Runner;
 
 const INDEX_HTML: &str = include_str!("../static/index.html");
+const LEAFLET_JS: &str = include_str!("../static/vendor/leaflet.js");
+const LEAFLET_CSS: &str = include_str!("../static/vendor/leaflet.css");
+const ALLOWED_SPEEDS: [f64; 5] = [0.0, 5.0, 10.0, 20.0, 40.0];
 const MAX_CATCH_UP_S: f64 = 120.0; // simulated seconds to replay at most after a stall
 
 #[derive(Clone)]
@@ -53,6 +59,9 @@ pub fn router(state: AppState) -> Router {
         .route("/api/state", get(api_state))
         .route("/api/reset", post(reset))
         .route("/api/jam", post(jam))
+        .route("/api/speed", post(speed))
+        .route("/static/vendor/leaflet.js", get(|| async { asset("text/javascript; charset=utf-8", LEAFLET_JS) }))
+        .route("/static/vendor/leaflet.css", get(|| async { asset("text/css; charset=utf-8", LEAFLET_CSS) }))
         .with_state(state)
 }
 
@@ -63,6 +72,26 @@ async fn corridor(State(s): State<AppState>) -> Json<Value> {
 async fn api_state(State(s): State<AppState>) -> Json<Value> {
     let knowledge = s.knowledge.status();
     Json(s.runner.lock().expect("runner lock").state(knowledge))
+}
+
+fn asset(content_type: &'static str, body: &'static str) -> Response {
+    ([(header::CONTENT_TYPE, content_type), (header::CACHE_CONTROL, "public, max-age=86400")], body).into_response()
+}
+
+#[derive(Deserialize)]
+struct SpeedQuery {
+    value: f64,
+}
+
+async fn speed(State(s): State<AppState>, Query(q): Query<SpeedQuery>) -> Response {
+    if !s.settings.allow_controls {
+        return controls_disabled();
+    }
+    if !ALLOWED_SPEEDS.contains(&q.value) {
+        return (StatusCode::BAD_REQUEST, Json(json!({"detail": "value must be 0, 5, 10, 20 or 40"}))).into_response();
+    }
+    s.runner.lock().expect("runner lock").speed = q.value;
+    Json(json!({"speed": q.value})).into_response()
 }
 
 fn controls_disabled() -> Response {
@@ -86,7 +115,7 @@ async fn jam(State(s): State<AppState>) -> Response {
     Json(json!({"ok": true})).into_response()
 }
 
-/// Advance the simulation in real time at `SIM_SPEED` and hand LLM work to background tasks.
+/// Advance the simulation in real time at the current speed and hand LLM work to background tasks.
 pub async fn run_clock(state: AppState) {
     let mut ticker = tokio::time::interval(Duration::from_millis(100));
     ticker.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
@@ -95,13 +124,14 @@ pub async fn run_clock(state: AppState) {
     loop {
         ticker.tick().await;
         let now = Instant::now();
-        budget = (budget + now.duration_since(last).as_secs_f64() * state.settings.sim_speed).min(MAX_CATCH_UP_S);
+        let elapsed = now.duration_since(last).as_secs_f64();
         last = now;
 
         let mut outputs = Vec::new();
         let run_id;
         {
             let mut runner = state.runner.lock().expect("runner lock");
+            budget = (budget + elapsed * runner.speed).min(MAX_CATCH_UP_S);
             while budget >= 1.0 {
                 budget -= 1.0;
                 outputs.push(runner.step());

@@ -40,13 +40,23 @@ fn mean_cv(samples: &[Kpis]) -> f64 {
 #[test]
 fn corridor_geometry() {
     let c = Corridor::new();
-    assert_eq!(c.points.len(), 12);
-    assert!(c.length_m > 5_000.0 && c.length_m < 7_500.0, "length {}", c.length_m);
+    assert_eq!(c.points.len(), 14); // 8 stops: 6 intermediate × 2 directions + 2 terminals
+    // OSRM measured the Tavan Shar -> Officers' Palace drive at about 11.7 km.
+    assert!(c.length_m > 11_000.0 && c.length_m < 12_500.0, "length {}", c.length_m);
     assert!(c.points.windows(2).all(|w| w[0].pos < w[1].pos));
     for p in c.points.iter().filter(|p| !p.terminal) {
         let m = &c.points[p.mirror.unwrap()];
         assert_eq!(m.stop, p.stop);
         assert_ne!(m.dir, p.dir);
+    }
+}
+
+#[test]
+fn stops_lie_on_the_route() {
+    use ub_transit_sim::corridor::{ROUTE, STOPS, haversine_m};
+    for s in &STOPS {
+        let nearest = ROUTE.iter().map(|p| haversine_m(p.0, p.1, s.lat, s.lon)).fold(f64::INFINITY, f64::min);
+        assert!(nearest < 30.0, "{} is {nearest:.0} m from the route", s.key);
     }
 }
 

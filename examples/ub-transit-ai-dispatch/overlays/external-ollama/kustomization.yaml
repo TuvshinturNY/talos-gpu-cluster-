@@ -1,0 +1,23 @@
+# Use an Ollama that runs outside the cluster, for example Ollama for Windows on the host GPU in
+# hybrid mode (Talos in a VM). Edit the two values below, then:
+#   kubectl apply -k examples/ub-transit-ai-dispatch/overlays/external-ollama/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - ../../k8s
+
+patches:
+  - target:
+      kind: ConfigMap
+      name: ub-transit-config
+    patch: |-
+      - op: replace
+        path: /data/OLLAMA_URL
+        value: "http://192.168.1.100:11434"          # CHANGE: LAN IP of the host running Ollama (reserve it on the router)
+      - op: replace
+        path: /data/LLM_MODEL
+        value: "qwen3:4b-instruct-2507-q4_K_M"      # smaller model: the host desktop also uses VRAM
+      - op: replace
+        path: /data/LLM_TIMEOUT_S
+        value: "180"                                 # a cold first call (model load + CUDA init) took ~146 s

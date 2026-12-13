@@ -1,6 +1,7 @@
 # talosctl gen config output: controlplane.yaml holds the cluster CA keys and bootstrap secrets,
 # talosconfig and kubeconfig are full-admin credentials. Never commit these.
 _out/
+_out-*/
 secrets.yaml
 talosconfig
 kubeconfig

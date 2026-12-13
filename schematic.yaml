@@ -1,0 +1,8 @@
+# Talos Image Factory schematic for: Ryzen 7 2700X + RTX 2070 SUPER (Turing, sm_75)
+# Turing is the oldest architecture supported by NVIDIA's open kernel modules, so this works.
+customization:
+  systemExtensions:
+    officialExtensions:
+      - siderolabs/amd-ucode
+      - siderolabs/nvidia-open-gpu-kernel-modules-production
+      - siderolabs/nvidia-container-toolkit-production

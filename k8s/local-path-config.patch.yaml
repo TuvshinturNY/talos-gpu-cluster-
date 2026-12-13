@@ -1,0 +1,13 @@
+# Strategic-merge patch for local-path-provisioner: store volumes under the path that
+# patches/node.yaml bind-mounts into the kubelet. Only config.json changes; the other keys stay.
+# kubectl -n local-path-storage patch configmap local-path-config --patch-file k8s/local-path-config.patch.yaml
+data:
+  config.json: |-
+    {
+      "nodePathMap": [
+        {
+          "node": "DEFAULT_PATH_FOR_NON_LISTED_NODES",
+          "paths": ["/var/mnt/local-path-provisioner"]
+        }
+      ]
+    }

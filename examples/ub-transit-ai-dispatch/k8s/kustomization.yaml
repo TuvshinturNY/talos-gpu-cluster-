@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ub-transit-demo
+
+resources:
+  - namespace.yaml
+  - postgres-pgvector.yaml
+  - simulator-deployment.yaml
+
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: ub-transit-ai-dispatch
+    includeSelectors: false
+
+# The database password is generated locally into postgres.env (git-ignored); see the README.
+secretGenerator:
+  - name: ub-transit-db
+    envs:
+      - postgres.env
+
+images:
+  - name: ub-transit-sim
+    newName: ghcr.io/tuvshinturny/ub-transit-sim   # forks: your GitHub user or org, lowercase
+    newTag: "0.1.0"

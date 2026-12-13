@@ -1,0 +1,270 @@
+# Ulaanbaatar bus bunching: AI headway dispatch demo
+
+A self-contained Kubernetes demo for the [talos-gpu-cluster](../../README.md) node. It simulates a winter rush hour on
+Peace Avenue (Enkhtaivan Avenue) in Ulaanbaatar, where a traffic jam bunches the buses. Three dispatch strategies run
+side by side on the same passengers and the same jam:
+
+| Mode | Strategy |
+|---|---|
+| **A · Static schedule** | Buses start evenly spaced, then run with fixed layovers and no headway control. |
+| **B · Rule-based headway control** | Holds each bus at its stop until the bus ahead is ≥ 80% of the target headway away (max 3 min), and puts a standby bus into any gap wider than 2.2 headways. |
+| **C · LLM-assisted dispatch** | B's holding rule as a safety layer, plus Qwen3-8B on Ollama as a supervisor. The LLM is called when something goes wrong and can hold, express, short-turn or dispatch standby buses. If it is slow or unreachable, B's rules take over. |
+
+Mode B is included on purpose. The fair question for an LLM controller isn't "is it better than doing nothing?" but
+"is it better than a simple rule?" The demo shows the answer for your hardware and model.
+
+> **Everything here is synthetic.** Stop positions are approximate, and passenger rates, the jam, the -30 °C effects,
+> the 20-minute "freeze-risk" threshold and the dispatcher playbook are illustrative. None of it is data from
+> Ulaanbaatar's bus operator, and the threshold is not a medical guideline.
+
+## What you'll see
+
+Headless run, seed 42, 90 simulated minutes, jam from minute 8 to minute 33 (`cargo run --release -- compare`):
+
+| | Peak wait | Mean wait | Mean headway CV | Riders delivered |
+|---|---|---|---|---|
+| A · Static schedule | 39.2 min | 7.1 min | 1.61 | 1,453 |
+| B · Rule-based | 28.8 min | 4.1 min | 1.04 | 1,699 |
+| C · without the LLM (fallback) | 28.8 min | 4.1 min | 1.04 | 1,699 |
+
+* **Mode A bunches.** The jam stacks 5–6 buses bumper to bumper. Once it clears, the bunch stays together: the lead bus
+  finds every platform full and dwells longer, while the buses behind find them empty and catch up. By 09:00, 10 of 12
+  buses are bunched and 177 riders have waited over 20 minutes.
+* **Mode B recovers part of it**, at the price of 100+ holds.
+* **Mode C** equals B when the LLM is off; that is the fallback. With Ollama running, its decisions, latency and
+  how stale each decision was appear in the dispatch log. Whether it beats B is what the demo measures. No result is
+  claimed here.
+
+## Architecture
+
+```
+            ┌──────────────── namespace ub-transit-demo (Pod Security: restricted) ──────────────┐
+ browser ──▶│ Service ub-transit-sim (NodePort 30080)                                           │
+ (laptop,   │   └─ ub-transit-sim · Rust binary, CPU only, ~7 MiB RSS                           │
+  phone)    │        ├─ simulation: 3 modes × 12 buses, 1 s steps, ×20 clock, deterministic seed │
+            │        ├─ /api/state polled by the dashboard every 0.5 s                          │
+            │        ├─ on anomaly ──▶ retrieval ──▶ LLM ──▶ validator ──▶ mode C                │
+            │        └─ audit log ──▶ postgres (pgvector) · StatefulSet · CPU only · 2 Gi       │
+            └───────────────┬────────────────────────────────────────────────────────────────┘
+                            │ HTTP
+            ┌───────────────▼──── namespace ai ─────────────────────────────────────────┐
+            │ Ollama (the cluster's only GPU consumer)                                    │
+            │   qwen3:8b         Q4_K_M, 16K ctx, q8_0 KV  → GPU, ~7.1 GB of 8.6 GB VRAM   │
+            │   nomic-embed-text options.num_gpu = 0        → CPU, 0 VRAM                  │
+            └─────────────────────────────────────────────────────────────────────────────┘
+```
+
+**VRAM rule: only the chat model touches the GPU.** The simulation, PostgreSQL and the embedding model all run on
+the CPU. Embedding requests pass `"options": {"num_gpu": 0}`, so the embedding model is never placed in VRAM and
+can never evict Qwen3-8B. The memory budget behind this is in
+[docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md#4-vram-budget).
+
+### Decision loop (mode C)
+
+1. Every simulated minute, mode C checks its **triggers**: jam active, ≥ 3 buses bunched, headway CV ≥ 0.45, or
+   longest wait ≥ 75% of the freeze-risk threshold. It asks at most once per `LLM_COOLDOWN_S` (180 simulated
+   seconds), with one request in flight at a time.
+2. **Retrieval:** a short query built from the triggers is embedded on the CPU, and the three nearest
+   [playbook rules](simulator/src/knowledge.rs) come from pgvector (`<=>` cosine distance). Without a database, keyword
+   overlap is used instead.
+3. **LLM call:** `POST /api/chat` with the system prompt, compact telemetry (< 6 KB, about 1.5k tokens) and the rules.
+   `format` is the JSON schema below, `think: false`, `temperature: 0`, fixed seed. `num_ctx` is left unset on
+   purpose: a context size different from the server's `OLLAMA_CONTEXT_LENGTH` would force a model reload.
+4. **Validation:** each action is checked against the *current* state, which may be a minute or two newer than the
+   telemetry, and then applied or rejected with a reason.
+5. **Audit:** request, retrieved rules, decision, outcomes, latency and staleness go to `dispatch_decisions`.
+
+The simulation does not pause for the LLM. At ×20, a 6-second answer is 2 simulated minutes late, and the log shows
+that staleness on every decision. Lower `SIM_SPEED` to give the model more time.
+
+### Prompt and output contract
+
+System prompt (full text in [`simulator/src/llm.rs`](simulator/src/llm.rs)): the model is a dispatch supervisor at
+-30 °C, the longest wait matters more than the average, a rule already holds close followers, and it may use these
+actions:
+
+| Action | Fields | Validator |
+|---|---|---|
+| `HOLD_AT_STOP` | `bus_id`, `seconds` | clamped to 30–180 s; rejected if the bus is > 85% full; overrides the rule hold once |
+| `EXPRESS_SKIP` | `bus_id`, `stops` | clamped to 1–3; rejected if a terminal is among the skipped stops or the bus is short-turning |
+| `SHORT_TURN` | `bus_id` | needs an intermediate stop ahead; bus ≤ 50% full (riders transfer); max one per 10 simulated min |
+| `DISPATCH_STANDBY` | `terminal` | `TAVAN_SHAR` or `OFFICERS_PALACE`; needs a standby bus |
+| `NO_ACTION` | | |
+
+At most 3 actions per decision. Unknown bus ids, unknown actions and malformed items are rejected individually, so
+one bad action doesn't void the others.
+
+Schema passed as Ollama's `format`:
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "assessment": {"type": "string"},
+    "actions": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "action": {"type": "string", "enum": ["HOLD_AT_STOP", "EXPRESS_SKIP", "SHORT_TURN", "DISPATCH_STANDBY", "NO_ACTION"]},
+          "bus_id": {"type": "string"},
+          "seconds": {"type": "integer"},
+          "stops": {"type": "integer"},
+          "terminal": {"type": "string", "enum": ["TAVAN_SHAR", "OFFICERS_PALACE"]},
+          "reason": {"type": "string"}
+        },
+        "required": ["action", "reason"]
+      }
+    }
+  },
+  "required": ["assessment", "actions"]
+}
+```
+
+Telemetry shape (one bus and one stop shown; values illustrative):
+
+```json
+{"sim_clock":"07:52","outside_temp_c":-30.0,"triggers":["traffic jam active","4 buses bunched","headway CV 1.01"],
+ "target_headway_min":3.7,
+ "jam":{"active":true,"segment":"Sapporo -> 10th Khoroolol","direction":"eastbound","speed_factor":0.15,"minutes_remaining":11.0},
+ "kpis":{"max_wait_east_min":13.9,"max_wait_west_min":3.1,"freeze_risk_riders":0,"bunched_buses":4,"headway_cv":1.01,"in_service":12,"standby_available":2},
+ "buses_in_route_order":[{"id":"B03","direction":"eastbound","location":"between Sapporo and 10th Khoroolol","status":"RUN",
+   "load_pct":64,"gap_ahead_min":0.1,"gap_behind_min":0.1,"in_jam":true}],
+ "worst_stops":[{"stop":"Sapporo","direction":"eastbound","waiting":49,"longest_wait_min":13.9}]}
+```
+
+### Data model (PostgreSQL + pgvector)
+
+| Table | Contents |
+|---|---|
+| `playbook_rules` | 10 synthetic dispatcher rules with `vector(768)` embeddings (nomic-embed-text, `search_document:` prefix) |
+| `dispatch_decisions` | one row per LLM call: triggers, telemetry, retrieved rule ids, decision and outcomes (`jsonb`), latency, error |
+| `telemetry_snapshots` | KPIs of every mode every 5 simulated minutes |
+
+The app creates the schema itself and retries for 5 minutes while PostgreSQL or Ollama start. Without `PGHOST` it runs
+with no database.
+
+## Deploy
+
+Prerequisites: the cluster from the [repository README](../../README.md), steps 1–6. That includes the `nvidia`
+RuntimeClass, `local-path` storage and Ollama with `qwen3:8b` and `nomic-embed-text` pulled.
+
+**1. Publish the image.** Push the repository to GitHub. The [workflow](../../.github/workflows/ub-transit-sim.yml) tests
+the crate and pushes `ghcr.io/<owner>/ub-transit-sim`. To publish a version, tag it:
+
+```sh
+git tag ub-transit-sim-v0.1.0 && git push origin ub-transit-sim-v0.1.0
+```
+GHCR packages are private by default. Make the package public, or add an `imagePullSecret`.
+[`k8s/kustomization.yaml`](k8s/kustomization.yaml) points to `ghcr.io/tuvshinturny/ub-transit-sim`. In a fork, change
+`newName` to your own owner, in lowercase (registry names can't contain capitals).
+
+To build without CI instead (Talos can't build images, so build elsewhere and push):
+```sh
+docker build -t ghcr.io/<owner>/ub-transit-sim:0.1.0 simulator/ && docker push ghcr.io/<owner>/ub-transit-sim:0.1.0
+```
+
+**2. Generate the database password** (git-ignored file, never committed):
+
+```sh
+cd examples/ub-transit-ai-dispatch/k8s
+echo "POSTGRES_PASSWORD=$(openssl rand -hex 24)" > postgres.env
+```
+PowerShell: see [`k8s/postgres.env.example`](k8s/postgres.env.example).
+
+**3. Apply:**
+
+```sh
+kubectl apply -k examples/ub-transit-ai-dispatch/k8s/
+kubectl -n ub-transit-demo rollout status statefulset/postgres
+kubectl -n ub-transit-demo rollout status deployment/ub-transit-sim
+```
+
+**4. Open the dashboard** at `http://<node-ip>:30080` (`http://192.168.1.20:30080` with the repository defaults), from
+a laptop or phone on the same network.
+
+## Verify
+
+```sh
+# Simulator is up, and the knowledge store says "connected" and "nomic-embed-text on CPU (num_gpu=0)"
+kubectl -n ub-transit-demo logs deploy/ub-transit-sim | grep -E "listening|knowledge store"
+
+# VRAM rule: qwen3:8b on 100% GPU, nomic-embed-text on 100% CPU
+kubectl -n ai exec deploy/ollama -- ollama ps
+
+# GPU memory: only Ollama's process, about 7 GB
+kubectl -n ai exec deploy/ollama -- nvidia-smi --query-gpu=memory.used,memory.total --format=csv
+
+# LLM decisions recorded, with latency
+kubectl -n ub-transit-demo exec statefulset/postgres -- psql -U transit -d transit -c \
+  "SELECT count(*) AS decisions, round(avg(latency_ms)) AS avg_ms, count(error) AS failed FROM dispatch_decisions;"
+
+# Which playbook rules retrieval picks most often
+kubectl -n ub-transit-demo exec statefulset/postgres -- psql -U transit -d transit -c \
+  "SELECT r AS rule, count(*) FROM dispatch_decisions, jsonb_array_elements_text(rules) r GROUP BY r ORDER BY 2 DESC;"
+```
+
+If the dispatch log shows "LLM unavailable", check `OLLAMA_URL` in the ConfigMap and that the models are pulled
+(`ollama list`).
+
+## Run locally (no Kubernetes)
+
+Needs Rust (stable). With no `PGHOST` there's no database, and retrieval uses keyword matching.
+
+```sh
+cd examples/ub-transit-ai-dispatch/simulator
+cargo test
+cargo run --release -- compare                                  # headless table above
+LLM_ENABLED=false cargo run --release                           # dashboard at http://localhost:8080
+OLLAMA_URL=http://localhost:11434 cargo run --release           # with a local Ollama
+```
+On Windows, the GNU toolchain also needs GNU binutils (for example WinLibs MinGW-w64) on `PATH`. The MSVC toolchain
+needs the Visual Studio C++ Build Tools.
+
+## Configuration
+
+All settings are environment variables, set in the [ConfigMap](k8s/simulator-deployment.yaml).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `SIM_SPEED` | `20` | simulated seconds per real second |
+| `SIM_DURATION_MIN` | `90` | the run restarts after this many simulated minutes |
+| `SIM_SEED` | `42` | random seed shared by all modes |
+| `OUTSIDE_TEMP_C` | `-30` | slows driving (10% at -30 °C) and boarding (+50%) |
+| `FLEET_SIZE` / `STANDBY_BUSES` | `12` / `2` | |
+| `JAM_START_MIN` / `JAM_DURATION_MIN` / `JAM_SPEED_FACTOR` | `8` / `25` / `0.15` | eastbound Sapporo → 10th Khoroolol |
+| `FREEZE_RISK_WAIT_MIN` | `20` | illustrative long-wait threshold |
+| `LLM_ENABLED` | `true` | `false` runs mode C on rules only |
+| `OLLAMA_URL` | `http://ollama.ai.svc.cluster.local:11434` | |
+| `LLM_MODEL` / `EMBED_MODEL` | `qwen3:8b` / `nomic-embed-text` | |
+| `LLM_TIMEOUT_S` / `LLM_COOLDOWN_S` | `90` / `180` | timeout in real seconds, cooldown in simulated seconds |
+| `PGHOST`, `PGPORT`, `PGUSER`, `PGDATABASE`, `PGPASSWORD` | unset | the database is optional; the password comes from the Secret |
+| `ALLOW_CONTROLS` | `true` | shows the Restart and Start-jam buttons |
+| `PORT` | `8080` | |
+
+## Security notes
+
+* Both pods meet the `restricted` Pod Security profile: non-root, no capabilities, read-only root filesystem for the
+  simulator, distroless image with no shell.
+* The database password exists only in your local `postgres.env` and the generated Secret.
+* The dashboard exposes synthetic data only. Its two buttons can restart the run and start a jam; set
+  `ALLOW_CONTROLS=false` for a read-only display. Ollama is never exposed through this demo.
+* Flannel, Talos's default CNI, does not enforce NetworkPolicy, so the database is isolated by namespace and
+  credentials, not by network policy.
+
+## Layout
+
+```
+simulator/
+  src/corridor.rs     stops, coordinates, loop geometry
+  src/sim.rs          simulation engine and KPIs
+  src/controllers.rs  modes A/B/C, action validator
+  src/llm.rs          Ollama client, prompt, schema
+  src/knowledge.rs    playbook, CPU embeddings, pgvector, audit log
+  src/runner.rs       three modes on one clock
+  src/server.rs       axum API, real-time clock, LLM tasks
+  static/index.html   dashboard (no build step; embedded in the binary)
+  tests/behaviour.rs  behavioural tests (bunching, rule benefit, validation, fallback)
+  Dockerfile          rust:1-slim build → distroless/cc runtime
+k8s/                  namespace, postgres-pgvector, simulator, kustomization
+```

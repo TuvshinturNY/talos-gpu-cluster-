@@ -1,0 +1,18 @@
+# talosctl gen config output: controlplane.yaml holds the cluster CA keys and bootstrap secrets,
+# talosconfig and kubeconfig are full-admin credentials. Never commit these.
+_out/
+secrets.yaml
+talosconfig
+kubeconfig
+*.kubeconfig
+
+# Demo database password (generated locally, see examples/ub-transit-ai-dispatch/k8s/postgres.env.example)
+postgres.env
+
+# Rust build output
+target/
+
+# Boot media
+*.iso
+*.raw
+*.raw.xz

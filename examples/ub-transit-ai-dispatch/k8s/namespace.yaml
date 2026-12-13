@@ -1,0 +1,8 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ub-transit-demo
+  labels:
+    # Both workloads run as non-root with no capabilities, so the strictest profile applies.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted

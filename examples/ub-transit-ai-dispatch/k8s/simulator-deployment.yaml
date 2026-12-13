@@ -1,0 +1,106 @@
+# The simulator (one Rust binary) keeps its run state in memory, so it is a single
+# replica and rolls out with Recreate. It needs no GPU: it only calls Ollama over HTTP.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ub-transit-config
+data:
+  SIM_SPEED: "20"
+  SIM_DURATION_MIN: "90"
+  SIM_SEED: "42"
+  OUTSIDE_TEMP_C: "-30"
+  FLEET_SIZE: "12"
+  STANDBY_BUSES: "2"
+  JAM_START_MIN: "8"
+  JAM_DURATION_MIN: "25"
+  JAM_SPEED_FACTOR: "0.15"
+  FREEZE_RISK_WAIT_MIN: "20"
+  LLM_ENABLED: "true"
+  # Ollama as installed by the repository README (release "ollama" in namespace "ai").
+  OLLAMA_URL: "http://ollama.ai.svc.cluster.local:11434"
+  LLM_MODEL: "qwen3:8b"
+  LLM_COOLDOWN_S: "180"
+  EMBED_MODEL: "nomic-embed-text"
+  ALLOW_CONTROLS: "true"
+  # libpq connection settings; the password comes from the ub-transit-db Secret.
+  PGHOST: "postgres"
+  PGPORT: "5432"
+  PGUSER: "transit"
+  PGDATABASE: "transit"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ub-transit-sim
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ub-transit-sim
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ub-transit-sim
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532        # distroless "nonroot"
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: simulator
+          image: ub-transit-sim       # rewritten by kustomization.yaml `images:`
+          ports:
+            - name: http
+              containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: ub-transit-config
+          env:
+            - name: PGPASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: ub-transit-db
+                  key: POSTGRES_PASSWORD
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 100m
+              memory: 32Mi
+            limits:
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true   # the binary writes nothing to disk
+            capabilities:
+              drop: ["ALL"]
+---
+# NodePort so a laptop or phone on the LAN can open the dashboard at http://<node-ip>:30080.
+# The dashboard shows only synthetic data. Set ALLOW_CONTROLS to "false" to hide the Reset
+# and Start-jam buttons, or switch to ClusterIP and use `kubectl port-forward`.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ub-transit-sim
+spec:
+  type: NodePort
+  selector:
+    app.kubernetes.io/name: ub-transit-sim
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      nodePort: 30080

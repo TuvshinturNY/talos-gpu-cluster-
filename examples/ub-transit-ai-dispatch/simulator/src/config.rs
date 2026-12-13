@@ -1,0 +1,131 @@
+//! Runtime settings, read once from environment variables.
+//!
+//! Every setting has a default that works on the reference cluster, so the container runs
+//! without configuration. The database password arrives only through `PGPASSWORD` and is
+//! never logged (this type deliberately does not implement `Debug`).
+
+use std::env;
+
+#[derive(Clone)]
+pub struct Settings {
+    // Simulation
+    pub sim_speed: f64,        // simulated seconds per wall-clock second
+    pub sim_duration_min: f64, // the run restarts after this many simulated minutes
+    pub seed: u64,             // same seed for every mode: identical passenger arrivals
+    pub outside_temp_c: f64,
+    pub fleet_size: usize,
+    pub standby_buses: usize,
+    pub jam_start_min: f64,
+    pub jam_duration_min: f64,
+    pub jam_speed_factor: f64,     // share of normal speed inside the jam
+    pub freeze_risk_wait_min: f64, // illustrative threshold for dangerously long waits
+
+    // LLM dispatcher (mode C)
+    pub llm_enabled: bool,
+    pub ollama_url: String,
+    pub llm_model: String,
+    pub llm_timeout_s: f64,
+    pub llm_cooldown_s: f64, // simulated seconds between LLM requests
+
+    // Embeddings + pgvector (optional; keyword retrieval otherwise)
+    pub embed_model: String,
+    pub embed_dim: usize,
+    pub pg: Option<PgSettings>,
+
+    // HTTP
+    pub port: u16,
+    pub allow_controls: bool, // enables the Restart and Start-jam buttons
+}
+
+#[derive(Clone)]
+pub struct PgSettings {
+    pub host: String,
+    pub port: u16,
+    pub user: String,
+    pub password: String,
+    pub dbname: String,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            sim_speed: 20.0,
+            sim_duration_min: 90.0,
+            seed: 42,
+            outside_temp_c: -30.0,
+            fleet_size: 12,
+            standby_buses: 2,
+            jam_start_min: 8.0,
+            jam_duration_min: 25.0,
+            jam_speed_factor: 0.15,
+            freeze_risk_wait_min: 20.0,
+            llm_enabled: true,
+            ollama_url: "http://ollama.ai.svc.cluster.local:11434".into(),
+            llm_model: "qwen3:8b".into(),
+            llm_timeout_s: 90.0,
+            llm_cooldown_s: 180.0,
+            embed_model: "nomic-embed-text".into(),
+            embed_dim: 768,
+            pg: None,
+            port: 8080,
+            allow_controls: true,
+        }
+    }
+}
+
+fn parse<T: std::str::FromStr>(name: &str, default: T) -> T {
+    match env::var(name) {
+        Ok(v) if !v.trim().is_empty() => v.trim().parse().unwrap_or_else(|_| {
+            tracing::warn!("ignoring invalid value for {name}");
+            default
+        }),
+        _ => default,
+    }
+}
+
+fn flag(name: &str, default: bool) -> bool {
+    match env::var(name) {
+        Ok(v) if !v.trim().is_empty() => matches!(v.trim().to_ascii_lowercase().as_str(), "1" | "true" | "yes" | "on"),
+        _ => default,
+    }
+}
+
+fn text(name: &str, default: &str) -> String {
+    env::var(name).ok().filter(|v| !v.trim().is_empty()).unwrap_or_else(|| default.to_string())
+}
+
+impl Settings {
+    pub fn from_env() -> Self {
+        let d = Settings::default();
+        // libpq-style variables, so the same Secret/ConfigMap works for psql and for this app.
+        let pg = env::var("PGHOST").ok().filter(|h| !h.is_empty()).map(|host| PgSettings {
+            host,
+            port: parse("PGPORT", 5432),
+            user: text("PGUSER", "transit"),
+            password: env::var("PGPASSWORD").unwrap_or_default(),
+            dbname: text("PGDATABASE", "transit"),
+        });
+        Settings {
+            sim_speed: parse("SIM_SPEED", d.sim_speed),
+            sim_duration_min: parse("SIM_DURATION_MIN", d.sim_duration_min),
+            seed: parse("SIM_SEED", d.seed),
+            outside_temp_c: parse("OUTSIDE_TEMP_C", d.outside_temp_c),
+            fleet_size: parse("FLEET_SIZE", d.fleet_size),
+            standby_buses: parse("STANDBY_BUSES", d.standby_buses),
+            jam_start_min: parse("JAM_START_MIN", d.jam_start_min),
+            jam_duration_min: parse("JAM_DURATION_MIN", d.jam_duration_min),
+            jam_speed_factor: parse("JAM_SPEED_FACTOR", d.jam_speed_factor),
+            freeze_risk_wait_min: parse("FREEZE_RISK_WAIT_MIN", d.freeze_risk_wait_min),
+            llm_enabled: flag("LLM_ENABLED", d.llm_enabled),
+            ollama_url: text("OLLAMA_URL", &d.ollama_url).trim_end_matches('/').to_string(),
+            llm_model: text("LLM_MODEL", &d.llm_model),
+            llm_timeout_s: parse("LLM_TIMEOUT_S", d.llm_timeout_s),
+            llm_cooldown_s: parse("LLM_COOLDOWN_S", d.llm_cooldown_s),
+            embed_model: text("EMBED_MODEL", &d.embed_model),
+            embed_dim: parse("EMBED_DIM", d.embed_dim),
+            pg,
+            port: parse("PORT", d.port),
+            allow_controls: flag("ALLOW_CONTROLS", d.allow_controls),
+        }
+    }
+}

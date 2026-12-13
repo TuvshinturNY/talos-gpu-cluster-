@@ -1,0 +1,666 @@
+//! Discrete-time bus-corridor simulation. Pure Rust, CPU only, deterministic for a given
+//! seed and controller.
+//!
+//! One `Simulation` runs one dispatch mode. The runner advances three of them in lock step
+//! with the same seed, so they see identical passenger arrivals and the same traffic jam;
+//! only the controller differs.
+//!
+//! Model, kept deliberately simple:
+//! * Buses run a loop with no overtaking; a bus stops `MIN_GAP_M` behind the bus ahead.
+//! * Dwell time grows with riders boarding and alighting. A late bus finds more people
+//!   waiting, dwells longer and falls further behind, while the bus behind it finds fewer and
+//!   catches up. That feedback is what causes bus bunching.
+//! * Cold slows driving and boarding.
+//! * A jam cuts speed in one eastbound segment for a set time.
+
+use std::collections::VecDeque;
+use std::sync::Arc;
+
+use serde::Serialize;
+use serde_json::{Value, json};
+
+use crate::config::Settings;
+use crate::controllers::Controller;
+use crate::corridor::{Corridor, Dir};
+use crate::rng::Rng;
+use crate::{r1, r2};
+
+pub const BASE_SPEED_MS: f64 = 24.0 / 3.6; // free-flow average speed in traffic, before the cold penalty
+pub const MIN_GAP_M: f64 = 15.0; // closest a bus can follow another
+pub const BUNCH_GAP_M: f64 = 300.0; // two buses this close count as bunched
+pub const CAPACITY: u32 = 80;
+pub const DWELL_BASE_S: f64 = 12.0; // doors, kneeling, pulling in and out
+pub const BOARD_S_PER_PAX: f64 = 2.5; // at 0 °C; scaled up for heavy winter clothing
+pub const ALIGHT_S_PER_PAX: f64 = 1.2;
+pub const LAYOVER_S: f64 = 60.0; // minimum terminal layover
+pub const STANDBY_LAYOVER_S: f64 = 30.0;
+pub const SAMPLE_EVERY_S: f64 = 60.0;
+pub const PERIODIC_EVERY_S: f64 = 60.0;
+pub const RUSH_START_MIN: i64 = 7 * 60 + 30; // the simulated clock starts at 07:30
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
+pub enum BusState {
+    Run,
+    Dwell,
+    Hold,
+    Layover,
+    Depot,
+}
+
+impl BusState {
+    pub fn is_stopped(self) -> bool {
+        matches!(self, BusState::Dwell | BusState::Hold | BusState::Layover)
+    }
+}
+
+#[derive(Clone, Debug)]
+pub struct Bus {
+    pub id: String,
+    pub pos: f64,
+    pub rng: Rng,
+    pub state: BusState,
+    pub timer: f64,
+    pub load: u32,
+    pub noise: f64,         // per-segment speed variation
+    pub next: usize,        // index of the next stop point to reach
+    pub at: Option<usize>,  // stop point index while stopped
+    pub forced_hold_s: f64, // set by the LLM dispatcher; replaces the rule hold once
+    pub skip_stops: u32,    // express: stop points to pass without serving
+    pub short_turn: bool,   // turn back at the next intermediate stop
+    pub standby: bool,
+}
+
+#[derive(Clone, Debug, Default, Serialize)]
+pub struct Counters {
+    pub boarded: u64,
+    pub delivered: u64,
+    pub total_wait_s: f64,
+    pub holds: u64,
+    pub hold_s: f64,
+    pub skipped_stops: u64,
+    pub short_turns: u64,
+    pub transfers: u64,
+    pub standby_dispatched: u64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Event {
+    pub t_s: i64,
+    pub kind: String,
+    pub bus: String,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct SeriesPoint {
+    pub t_min: f64,
+    pub max_wait_min: f64,
+    pub bunched: usize,
+    pub headway_cv: f64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Kpis {
+    pub max_wait_min: f64,
+    pub max_wait_east_min: f64,
+    pub max_wait_west_min: f64,
+    pub mean_wait_min: f64,
+    pub waiting: usize,
+    pub freeze_risk_riders: usize,
+    pub bunched_buses: usize,
+    pub headway_cv: f64,
+    pub target_headway_min: f64,
+    pub delivered: u64,
+    pub in_service: usize,
+    pub standby_available: usize,
+    pub holds: u64,
+    pub hold_min: f64,
+    pub skipped_stops: u64,
+    pub short_turns: u64,
+    pub transfers: u64,
+    pub standby_dispatched: u64,
+}
+
+pub struct Simulation {
+    pub settings: Arc<Settings>,
+    pub corridor: Arc<Corridor>,
+    pub controller: Controller,
+    pub t: f64,
+    pub counters: Counters,
+    pub events: VecDeque<Event>,
+    pub series: Vec<SeriesPoint>,
+    pub speed_factor: f64,
+    pub board_s: f64,
+    pub jam_start: f64,
+    pub jam_end: f64,
+    pub queues: Vec<VecDeque<f64>>, // arrival times of waiting riders, oldest first
+    pub buses: Vec<Bus>,
+    pub cycle_s: f64,
+    arrival_rngs: Vec<Rng>,
+    next_sample: f64,
+    next_periodic: f64,
+}
+
+impl Simulation {
+    pub fn new(settings: Arc<Settings>, corridor: Arc<Corridor>, controller: Controller) -> Self {
+        let mut sim = Simulation {
+            settings,
+            corridor,
+            controller,
+            t: 0.0,
+            counters: Counters::default(),
+            events: VecDeque::new(),
+            series: Vec::new(),
+            speed_factor: 1.0,
+            board_s: BOARD_S_PER_PAX,
+            jam_start: 0.0,
+            jam_end: 0.0,
+            queues: Vec::new(),
+            buses: Vec::new(),
+            cycle_s: 1.0,
+            arrival_rngs: Vec::new(),
+            next_sample: 0.0,
+            next_periodic: PERIODIC_EVERY_S,
+        };
+        sim.reset();
+        sim
+    }
+
+    // ------------------------------------------------------------------ setup
+    pub fn reset(&mut self) {
+        let s = self.settings.clone();
+        let c = self.corridor.clone();
+        self.t = 0.0;
+        self.counters = Counters::default();
+        self.events.clear();
+        self.series.clear();
+        self.next_sample = 0.0;
+        self.next_periodic = PERIODIC_EVERY_S;
+
+        let cold = (-s.outside_temp_c).max(0.0);
+        self.speed_factor = (1.0 - cold / 300.0).max(0.75); // -30 °C -> 0.90
+        self.board_s = BOARD_S_PER_PAX * (1.0 + cold / 60.0); // -30 °C -> 3.75 s per rider
+
+        self.jam_start = s.jam_start_min * 60.0;
+        self.jam_end = self.jam_start + s.jam_duration_min * 60.0;
+
+        // One random stream per platform: arrivals do not depend on what the buses do.
+        self.queues = c.points.iter().map(|_| VecDeque::new()).collect();
+        self.arrival_rngs = c.points.iter().map(|p| Rng::new(s.seed * 1000 + p.index as u64)).collect();
+
+        let n = s.fleet_size.max(1);
+        self.buses.clear();
+        for i in 0..n {
+            let pos = (i as f64 * c.loop_m / n as f64 + 50.0) % c.loop_m;
+            let mut rng = Rng::new(s.seed * 7919 + i as u64);
+            let noise = rng.uniform(0.9, 1.1);
+            self.buses.push(Bus {
+                id: format!("B{:02}", i + 1),
+                pos,
+                rng,
+                state: BusState::Run,
+                timer: 0.0,
+                load: 0,
+                noise,
+                next: self.next_point_after(pos),
+                at: None,
+                forced_hold_s: 0.0,
+                skip_stops: 0,
+                short_turn: false,
+                standby: false,
+            });
+        }
+        for j in 0..s.standby_buses {
+            self.buses.push(Bus {
+                id: format!("S{}", j + 1),
+                pos: 0.0,
+                rng: Rng::new(s.seed * 104_729 + j as u64),
+                state: BusState::Depot,
+                timer: 0.0,
+                load: 0,
+                noise: 1.0,
+                next: 0,
+                at: None,
+                forced_hold_s: 0.0,
+                skip_stops: 0,
+                short_turn: false,
+                standby: true,
+            });
+        }
+        self.cycle_s = self.estimate_cycle_s(n);
+        self.controller.reset();
+    }
+
+    /// Nominal round-trip time, used to turn distance gaps into time headways.
+    fn estimate_cycle_s(&self, n: usize) -> f64 {
+        let c = &self.corridor;
+        let travel = c.loop_m / (BASE_SPEED_MS * self.speed_factor);
+        let mut cycle = travel + c.points.len() as f64 * 40.0;
+        for _ in 0..20 {
+            let headway = cycle / n as f64;
+            let dwell: f64 =
+                c.points.iter().map(|p| DWELL_BASE_S + p.rate_per_min / 60.0 * headway * self.board_s).sum();
+            cycle = travel + dwell + 2.0 * LAYOVER_S;
+        }
+        cycle
+    }
+
+    fn next_point_after(&self, pos: f64) -> usize {
+        let pts = &self.corridor.points;
+        pts.iter().position(|p| p.pos > pos).unwrap_or(0)
+    }
+
+    // ------------------------------------------------------------- queries
+    pub fn jam_active(&self) -> bool {
+        self.jam_start <= self.t && self.t < self.jam_end
+    }
+
+    /// Indices of buses in service, in loop order.
+    pub fn in_service_order(&self) -> Vec<usize> {
+        let mut idx: Vec<usize> = (0..self.buses.len()).filter(|&i| self.buses[i].state != BusState::Depot).collect();
+        idx.sort_by(|&a, &b| self.buses[a].pos.total_cmp(&self.buses[b].pos));
+        idx
+    }
+
+    pub fn in_service_count(&self) -> usize {
+        self.buses.iter().filter(|b| b.state != BusState::Depot).count()
+    }
+
+    pub fn standby_available(&self) -> usize {
+        self.buses.iter().filter(|b| b.state == BusState::Depot).count()
+    }
+
+    pub fn bus_index(&self, id: &str) -> Option<usize> {
+        self.buses.iter().position(|b| b.id == id)
+    }
+
+    pub fn target_headway_s(&self) -> f64 {
+        self.cycle_s / self.in_service_count().max(1) as f64
+    }
+
+    pub fn m_to_min(&self, metres: f64) -> f64 {
+        metres / self.corridor.loop_m * self.cycle_s / 60.0
+    }
+
+    /// (gap ahead, gap behind) in metres, indexed by bus index; `None` for buses in the depot.
+    pub fn gaps_m(&self) -> Vec<Option<(f64, f64)>> {
+        let order = self.in_service_order();
+        let loop_m = self.corridor.loop_m;
+        let n = order.len();
+        let mut out = vec![None; self.buses.len()];
+        for (k, &i) in order.iter().enumerate() {
+            if n == 1 {
+                out[i] = Some((loop_m, loop_m));
+                continue;
+            }
+            let ahead = (self.buses[order[(k + 1) % n]].pos - self.buses[i].pos).rem_euclid(loop_m);
+            let behind = (self.buses[i].pos - self.buses[order[(k + n - 1) % n]].pos).rem_euclid(loop_m);
+            out[i] = Some((ahead, behind));
+        }
+        out
+    }
+
+    // ------------------------------------------------------------------- step
+    pub fn step(&mut self, dt: f64) {
+        self.t += dt;
+        self.arrivals(dt);
+
+        let order = self.in_service_order();
+        let n = order.len();
+        for (k, &i) in order.iter().enumerate() {
+            if self.buses[i].state.is_stopped() {
+                self.buses[i].timer -= dt;
+                if self.buses[i].timer <= 0.0 {
+                    self.depart(i);
+                }
+            } else {
+                self.move_bus(i, order[(k + 1) % n], dt);
+            }
+        }
+
+        if self.t >= self.next_periodic {
+            self.next_periodic += PERIODIC_EVERY_S;
+            // The controller may change the simulation (standby buses), so take it out first.
+            let mut controller = std::mem::take(&mut self.controller);
+            controller.periodic(self);
+            self.controller = controller;
+        }
+        if self.t >= self.next_sample {
+            self.next_sample += SAMPLE_EVERY_S;
+            let k = self.kpis();
+            self.series.push(SeriesPoint {
+                t_min: r1(self.t / 60.0),
+                max_wait_min: k.max_wait_min,
+                bunched: k.bunched_buses,
+                headway_cv: k.headway_cv,
+            });
+        }
+    }
+
+    fn arrivals(&mut self, dt: f64) {
+        let t = self.t;
+        for ((p, q), rng) in self.corridor.points.iter().zip(self.queues.iter_mut()).zip(self.arrival_rngs.iter_mut()) {
+            if p.rate_per_min <= 0.0 {
+                continue;
+            }
+            // Bernoulli thinning of a Poisson process; rates are low enough for dt = 1 s.
+            if rng.f64() < p.rate_per_min / 60.0 * dt {
+                q.push_back(t);
+            }
+        }
+    }
+
+    fn move_bus(&mut self, i: usize, leader: usize, dt: f64) {
+        let c = self.corridor.clone();
+        let jam = self.jam_active();
+        let bus = &self.buses[i];
+        let mut v = BASE_SPEED_MS * self.speed_factor * bus.noise;
+        if jam && c.in_jam_zone(bus.pos) {
+            v *= self.settings.jam_speed_factor;
+        }
+        let mut step = v * dt;
+        if leader != i {
+            let gap = (self.buses[leader].pos - bus.pos).rem_euclid(c.loop_m);
+            step = step.min((gap - MIN_GAP_M).max(0.0));
+        }
+        let point = &c.points[bus.next];
+        let to_stop = (point.pos - bus.pos).rem_euclid(c.loop_m);
+        if step >= to_stop {
+            self.buses[i].pos = point.pos;
+            self.arrive(i, point.index);
+        } else {
+            self.buses[i].pos = (bus.pos + step).rem_euclid(c.loop_m);
+        }
+    }
+
+    fn arrive(&mut self, i: usize, point_index: usize) {
+        let c = self.corridor.clone();
+        let mut point = &c.points[point_index];
+        if self.buses[i].skip_stops > 0 && !point.terminal {
+            self.buses[i].skip_stops -= 1;
+            self.counters.skipped_stops += 1;
+            self.buses[i].next = (point.index + 1) % c.points.len();
+            return;
+        }
+
+        let load = self.buses[i].load;
+        let alighted = if point.terminal { load } else { (load as f64 * point.alight_frac + 0.5) as u32 };
+        self.buses[i].load -= alighted;
+        self.counters.delivered += alighted as u64;
+
+        if self.buses[i].short_turn
+            && let Some(mirror) = point.mirror
+        {
+            // Riders still on board get off and wait for the next bus in their direction.
+            let transfer = self.buses[i].load;
+            self.buses[i].load = 0;
+            let t = self.t;
+            self.queues[point.index].extend(std::iter::repeat_n(t, transfer as usize)); // stays sorted
+            self.counters.transfers += transfer as u64;
+            self.counters.short_turns += 1;
+            self.buses[i].short_turn = false;
+            let text = format!("turned back at {}, {transfer} riders transferred", point.stop().name);
+            self.event("SHORT_TURN", i, text);
+            point = &c.points[mirror];
+            self.buses[i].pos = point.pos;
+        }
+
+        let boarded = self.board(i, point.index);
+        let dwell = DWELL_BASE_S + boarded as f64 * self.board_s + alighted as f64 * ALIGHT_S_PER_PAX;
+        let bus = &mut self.buses[i];
+        if point.terminal {
+            bus.state = BusState::Layover;
+            bus.timer = dwell.max(LAYOVER_S);
+        } else {
+            bus.state = BusState::Dwell;
+            bus.timer = dwell;
+        }
+        bus.at = Some(point.index);
+    }
+
+    fn board(&mut self, i: usize, point_index: usize) -> u32 {
+        let t = self.t;
+        let room = (CAPACITY - self.buses[i].load) as usize;
+        let q = &mut self.queues[point_index];
+        let n = room.min(q.len());
+        for arrival in q.drain(..n) {
+            self.counters.total_wait_s += t - arrival;
+        }
+        self.buses[i].load += n as u32;
+        self.counters.boarded += n as u64;
+        n as u32
+    }
+
+    fn depart(&mut self, i: usize) {
+        let point_index = self.buses[i].at.expect("a stopped bus has a stop point");
+        if self.buses[i].state == BusState::Hold {
+            self.board(i, point_index); // riders who arrived during the hold get on
+        } else {
+            let forced = self.buses[i].forced_hold_s;
+            let hold = if forced > 0.0 { forced } else { self.controller.hold_seconds(self, i) };
+            self.buses[i].forced_hold_s = 0.0;
+            if hold > 0.0 {
+                let bus = &mut self.buses[i];
+                bus.state = BusState::Hold;
+                bus.timer = hold;
+                self.counters.holds += 1;
+                self.counters.hold_s += hold;
+                return;
+            }
+        }
+        let n = self.corridor.points.len();
+        let bus = &mut self.buses[i];
+        bus.state = BusState::Run;
+        bus.at = None;
+        bus.next = (point_index + 1) % n;
+        bus.noise = bus.rng.uniform(0.85, 1.15);
+    }
+
+    // ---------------------------------------------------------------- actions
+    pub fn dispatch_standby(&mut self, terminal_key: &str, reason: &str) -> bool {
+        let c = self.corridor.clone();
+        let (Some(point), Some(i)) =
+            (c.terminal(terminal_key), self.buses.iter().position(|b| b.state == BusState::Depot))
+        else {
+            return false;
+        };
+        {
+            let bus = &mut self.buses[i];
+            bus.pos = point.pos;
+            bus.at = Some(point.index);
+            bus.load = 0;
+            bus.state = BusState::Layover;
+            bus.timer = STANDBY_LAYOVER_S;
+            bus.noise = bus.rng.uniform(0.9, 1.1);
+        }
+        self.board(i, point.index);
+        self.counters.standby_dispatched += 1;
+        let text = format!("entered service at {}: {reason}", point.stop().name);
+        self.event("DISPATCH_STANDBY", i, text);
+        true
+    }
+
+    pub fn inject_jam(&mut self) {
+        self.jam_start = self.t;
+        self.jam_end = self.t + self.settings.jam_duration_min * 60.0;
+    }
+
+    fn event(&mut self, kind: &str, bus: usize, text: String) {
+        self.events.push_front(Event {
+            t_s: self.t.round() as i64,
+            kind: kind.into(),
+            bus: self.buses[bus].id.clone(),
+            text,
+        });
+        self.events.truncate(40);
+    }
+
+    // ---------------------------------------------------------------- metrics
+    /// (riders waiting, longest wait in minutes) at one platform.
+    pub fn waits(&self, point_index: usize) -> (usize, f64) {
+        let q = &self.queues[point_index];
+        (q.len(), q.front().map_or(0.0, |a| (self.t - a) / 60.0))
+    }
+
+    pub fn kpis(&self) -> Kpis {
+        let s = &self.settings;
+        let threshold_t = self.t - s.freeze_risk_wait_min * 60.0;
+        let (mut max_e, mut max_w) = (0.0f64, 0.0f64);
+        let (mut waiting, mut freeze_risk) = (0usize, 0usize);
+        for (p, q) in self.corridor.points.iter().zip(&self.queues) {
+            waiting += q.len();
+            if let Some(first) = q.front() {
+                let w = (self.t - first) / 60.0;
+                match p.dir {
+                    Dir::East => max_e = max_e.max(w),
+                    Dir::West => max_w = max_w.max(w),
+                }
+                freeze_risk += q.partition_point(|&a| a < threshold_t);
+            }
+        }
+
+        let gaps: Vec<(f64, f64)> = self.gaps_m().into_iter().flatten().collect();
+        let gap_min: Vec<f64> = gaps.iter().map(|g| self.m_to_min(g.0)).collect();
+        let mean = gap_min.iter().sum::<f64>() / gap_min.len().max(1) as f64;
+        let var = gap_min.iter().map(|g| (g - mean).powi(2)).sum::<f64>() / gap_min.len().max(1) as f64;
+        let cv = if mean > 0.0 { var.sqrt() / mean } else { 0.0 };
+        let bunched = gaps.iter().filter(|g| g.0.min(g.1) < BUNCH_GAP_M).count();
+        let c = &self.counters;
+        Kpis {
+            max_wait_min: r1(max_e.max(max_w)),
+            max_wait_east_min: r1(max_e),
+            max_wait_west_min: r1(max_w),
+            mean_wait_min: if c.boarded > 0 { r1(c.total_wait_s / c.boarded as f64 / 60.0) } else { 0.0 },
+            waiting,
+            freeze_risk_riders: freeze_risk,
+            bunched_buses: bunched,
+            headway_cv: r2(cv),
+            target_headway_min: r1(self.target_headway_s() / 60.0),
+            delivered: c.delivered,
+            in_service: self.in_service_count(),
+            standby_available: self.standby_available(),
+            holds: c.holds,
+            hold_min: r1(c.hold_s / 60.0),
+            skipped_stops: c.skipped_stops,
+            short_turns: c.short_turns,
+            transfers: c.transfers,
+            standby_dispatched: c.standby_dispatched,
+        }
+    }
+
+    pub fn clock(&self) -> String {
+        clock_at(self.t)
+    }
+
+    pub fn location(&self, i: usize) -> String {
+        let pts = &self.corridor.points;
+        let b = &self.buses[i];
+        match b.at {
+            Some(at) => format!("at {}", pts[at].stop().name),
+            None => {
+                let prev = &pts[(b.next + pts.len() - 1) % pts.len()];
+                format!("between {} and {}", prev.stop().name, pts[b.next].stop().name)
+            }
+        }
+    }
+
+    /// Compact, LLM-facing view of the corridor. Times in minutes, loads in percent.
+    pub fn telemetry(&self, triggers: &[String]) -> Value {
+        let c = &self.corridor;
+        let s = &self.settings;
+        let gaps = self.gaps_m();
+        let k = self.kpis();
+        let mut stops: Vec<(f64, Value)> = c
+            .points
+            .iter()
+            .filter_map(|p| {
+                let (waiting, wait_min) = self.waits(p.index);
+                (waiting > 0).then(|| {
+                    (
+                        wait_min,
+                        json!({"stop": p.stop().name, "direction": p.dir.word(), "waiting": waiting,
+                                      "longest_wait_min": r1(wait_min)}),
+                    )
+                })
+            })
+            .collect();
+        stops.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let buses: Vec<Value> = self
+            .in_service_order()
+            .into_iter()
+            .map(|i| {
+                let b = &self.buses[i];
+                let (ahead, behind) = gaps[i].unwrap_or((0.0, 0.0));
+                json!({
+                    "id": b.id, "direction": c.direction_at(b.pos).word(), "location": self.location(i),
+                    "status": b.state, "load_pct": (100 * b.load / CAPACITY),
+                    "gap_ahead_min": r1(self.m_to_min(ahead)), "gap_behind_min": r1(self.m_to_min(behind)),
+                    "in_jam": self.jam_active() && c.in_jam_zone(b.pos),
+                })
+            })
+            .collect();
+        json!({
+            "sim_clock": self.clock(),
+            "outside_temp_c": s.outside_temp_c,
+            "triggers": triggers,
+            "target_headway_min": k.target_headway_min,
+            "jam": {
+                "active": self.jam_active(),
+                "segment": "Sapporo -> 10th Khoroolol",
+                "direction": "eastbound",
+                "speed_factor": s.jam_speed_factor,
+                "minutes_remaining": if self.jam_active() { r1((self.jam_end - self.t) / 60.0) } else { 0.0 },
+            },
+            "kpis": {
+                "max_wait_east_min": k.max_wait_east_min, "max_wait_west_min": k.max_wait_west_min,
+                "freeze_risk_riders": k.freeze_risk_riders, "bunched_buses": k.bunched_buses,
+                "headway_cv": k.headway_cv, "in_service": k.in_service, "standby_available": k.standby_available,
+            },
+            "buses_in_route_order": buses,
+            "worst_stops": stops.into_iter().take(5).map(|s| s.1).collect::<Vec<_>>(),
+        })
+    }
+
+    /// Dashboard view.
+    pub fn snapshot(&self) -> Value {
+        let c = &self.corridor;
+        let gaps = self.gaps_m();
+        let buses: Vec<Value> = self
+            .in_service_order()
+            .into_iter()
+            .map(|i| {
+                let b = &self.buses[i];
+                let (ahead, behind) = gaps[i].unwrap_or((0.0, 0.0));
+                json!({
+                    "id": b.id, "d_m": r1(c.physical_m(b.pos)), "dir": c.direction_at(b.pos).letter(),
+                    "state": b.state, "load": b.load, "load_pct": (100 * b.load / CAPACITY),
+                    "bunched": ahead.min(behind) < BUNCH_GAP_M, "gap_ahead_min": r1(self.m_to_min(ahead)),
+                    "express": b.skip_stops > 0, "short_turn": b.short_turn, "standby": b.standby,
+                    "location": self.location(i),
+                })
+            })
+            .collect();
+        let queues: Vec<Value> = c
+            .points
+            .iter()
+            .map(|p| {
+                let (waiting, wait_min) = self.waits(p.index);
+                json!({"index": p.index, "waiting": waiting, "max_wait_min": r1(wait_min)})
+            })
+            .collect();
+        let from = self.series.len().saturating_sub(240);
+        json!({
+            "kpis": self.kpis(),
+            "buses": buses,
+            "queues": queues,
+            "series": &self.series[from..],
+            "events": self.events.iter().take(15).collect::<Vec<_>>(),
+        })
+    }
+}
+
+pub fn clock_at(t_s: f64) -> String {
+    let minutes = RUSH_START_MIN + (t_s / 60.0).floor() as i64;
+    format!("{:02}:{:02}", minutes / 60, minutes % 60)
+}

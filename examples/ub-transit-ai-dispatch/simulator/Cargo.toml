@@ -1,0 +1,24 @@
+[package]
+name = "ub-transit-sim"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Peace Avenue bus-bunching simulator with rule-based and LLM-assisted headway dispatch"
+publish = false
+
+# No TLS and no C dependencies: Ollama and PostgreSQL are reached over plain in-cluster
+# connections. That keeps the build pure Rust and the image small.
+[dependencies]
+axum = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync", "signal", "net"] }
+tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

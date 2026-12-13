@@ -1,0 +1,48 @@
+# Machine config patch: single-node control plane that also runs GPU workloads, bare metal.
+#
+# Values to set for your environment (see README "Parameters"):
+#   192.168.1.20/24  node IP (reserve it on your router, outside the DHCP pool)
+#   192.168.1.1      gateway and first DNS server
+#   driver: igb      kernel driver of the NIC to configure (Intel I210/I211 = igb). Check with
+#                    `talosctl get links --insecure -n <maintenance-ip> -o yaml`
+machine:
+  install:
+    # Disk isolation: only an NVMe drive can be the install target. A SATA disk holding another OS
+    # (Windows, in the reference build) is never selected, and the install wipes the whole target disk.
+    # Verify with `talosctl get disks --insecure -n <maintenance-ip>` before applying.
+    diskSelector:
+      type: nvme
+    # install.image is not set here: pass it to `talosctl gen config --install-image`,
+    # so this file never needs editing when the schematic id changes.
+    wipe: false
+  network:
+    hostname: talos-gpu-01
+    nameservers:
+      - 192.168.1.1
+      - 1.1.1.1
+    interfaces:
+      - deviceSelector:
+          driver: igb
+          physical: true
+        dhcp: false
+        addresses:
+          - 192.168.1.20/24
+        routes:
+          - network: 0.0.0.0/0
+            gateway: 192.168.1.1
+  kernel:
+    modules:
+      - name: nvidia
+      - name: nvidia_uvm
+      - name: nvidia_drm
+      - name: nvidia_modeset
+  sysctls:
+    net.core.bpf_jit_harden: 1
+  kubelet:
+    extraMounts:
+      - destination: /var/mnt/local-path-provisioner
+        type: bind
+        source: /var/mnt/local-path-provisioner
+        options: [bind, rshared, rw]
+cluster:
+  allowSchedulingOnControlPlanes: true

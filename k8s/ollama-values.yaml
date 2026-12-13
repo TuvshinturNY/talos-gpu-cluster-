@@ -1,0 +1,41 @@
+# Values for the otwld/ollama Helm chart, sized for one 8 GB Turing GPU and 16 GB of system RAM.
+# The memory budget behind these numbers is in docs/ARCHITECTURE.md.
+runtimeClassName: nvidia
+ollama:
+  gpu:
+    enabled: true
+    type: nvidia
+    number: 1                       # the only GPU, so Ollama is the single GPU consumer
+  models:
+    pull:
+      - qwen3:8b                    # Q4_K_M: general and reasoning, 16K context
+      - qwen3:4b-instruct-2507-q8_0 # Q8_0: fast, up to 32K context
+      - qwen2.5-coder:7b            # Q4_K_M: code and manifests
+      - nomic-embed-text            # embeddings; served on CPU via a num_gpu 0 variant (README step 6)
+extraEnv:
+  - name: OLLAMA_FLASH_ATTENTION    # llama.cpp's own FA kernels run on sm_75; required for a quantized KV cache
+    value: "1"
+  - name: OLLAMA_KV_CACHE_TYPE      # about half the KV memory of f16
+    value: "q8_0"
+  - name: OLLAMA_CONTEXT_LENGTH
+    value: "16384"
+  - name: OLLAMA_NUM_PARALLEL       # each parallel slot adds a full KV cache
+    value: "1"
+  - name: OLLAMA_MAX_LOADED_MODELS  # one GPU LLM + the CPU embedding model
+    value: "2"
+  - name: OLLAMA_KEEP_ALIVE
+    value: "30m"
+resources:
+  requests:
+    cpu: "4"
+    memory: 6Gi
+  limits:
+    memory: 11Gi
+persistentVolume:
+  enabled: true
+  size: 80Gi
+  storageClass: local-path
+# Ollama's API has no authentication. ClusterIP keeps it inside the cluster; reach it with
+# `kubectl port-forward`, or see README "Exposing the API" before you switch to NodePort.
+service:
+  type: ClusterIP

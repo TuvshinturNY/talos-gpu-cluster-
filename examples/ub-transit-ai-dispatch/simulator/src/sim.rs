@@ -640,6 +640,135 @@ impl Simulation {
         })
     }
 
+    /// Name of the stop nearest to a loop position.
+    pub fn near_stop(&self, pos: f64) -> &'static str {
+        let c = &self.corridor;
+        let d = c.physical_m(pos);
+        crate::corridor::STOPS
+            .iter()
+            .enumerate()
+            .min_by(|a, b| (c.stop_dist[a.0] - d).abs().total_cmp(&(c.stop_dist[b.0] - d).abs()))
+            .map(|(_, s)| s.name)
+            .unwrap_or("")
+    }
+
+    /// Compact LLM-facing state for the v2 prompts: what matters, not every bus.
+    ///
+    /// `extra` is merged in at the top level (budgets, current policy). With `include_buses`
+    /// a compact per-bus table is added, which the per-bus actions mode needs.
+    pub fn telemetry_v2(&self, triggers: &[String], include_buses: bool, extra: Value) -> Value {
+        let c = &self.corridor;
+        let s = &self.settings;
+        let k = self.kpis();
+        let order = self.in_service_order();
+        let n = order.len();
+        let gaps: Vec<f64> = (0..n)
+            .map(|j| (self.buses[order[(j + 1) % n]].pos - self.buses[order[j]].pos).rem_euclid(c.loop_m))
+            .collect();
+
+        // Bunches: runs of consecutive buses closer than BUNCH_GAP_M, listed back to front.
+        let mut groups: Vec<Vec<usize>> = Vec::new();
+        let mut current = vec![order[0]];
+        for j in 0..n.saturating_sub(1) {
+            if gaps[j] < BUNCH_GAP_M {
+                current.push(order[j + 1]);
+            } else {
+                if current.len() > 1 {
+                    groups.push(current.clone());
+                }
+                current = vec![order[j + 1]];
+            }
+        }
+        if current.len() > 1 {
+            groups.push(current);
+        }
+        let bunches: Vec<Value> = groups
+            .iter()
+            .map(|g| {
+                let lead = &self.buses[*g.last().unwrap()];
+                json!({"buses": g.iter().map(|&i| self.buses[i].id.clone()).collect::<Vec<_>>(),
+                       "direction": c.direction_at(lead.pos).word(), "near": self.near_stop(lead.pos)})
+            })
+            .collect();
+
+        let mut by_gap: Vec<usize> = (0..n).collect();
+        by_gap.sort_by(|a, b| gaps[*b].total_cmp(&gaps[*a]));
+        let largest_gaps: Vec<Value> = by_gap
+            .iter()
+            .take(3)
+            .map(|&j| {
+                let b = &self.buses[order[j]];
+                json!({"behind_bus": b.id, "direction": c.direction_at(b.pos).word(),
+                       "starts_near": self.near_stop(b.pos), "gap_min": r1(self.m_to_min(gaps[j]))})
+            })
+            .collect();
+
+        let mut stops: Vec<(f64, Value)> = c
+            .points
+            .iter()
+            .filter_map(|p| {
+                let (waiting, wait_min) = self.waits(p.index);
+                (waiting > 0).then(|| {
+                    (
+                        wait_min,
+                        json!({"stop": p.stop().name, "direction": p.dir.word(), "waiting": waiting,
+                                      "longest_wait_min": r1(wait_min)}),
+                    )
+                })
+            })
+            .collect();
+        stops.sort_by(|a, b| b.0.total_cmp(&a.0));
+
+        let mut v = json!({
+            "sim_clock": self.clock(),
+            "outside_temp_c": s.outside_temp_c,
+            "triggers": triggers,
+            "target_headway_min": k.target_headway_min,
+            "jam": {
+                "active": self.jam_active(),
+                "segment": "Sapporo -> 10th Khoroolol",
+                "direction": "eastbound",
+                "minutes_left": if self.jam_active() { r1((self.jam_end - self.t) / 60.0) } else { 0.0 },
+            },
+            "kpis": {
+                "max_wait_east_min": k.max_wait_east_min, "max_wait_west_min": k.max_wait_west_min,
+                "freeze_risk_riders": k.freeze_risk_riders, "bunched_buses": k.bunched_buses,
+                "headway_cv": k.headway_cv, "in_service": k.in_service, "standby_available": k.standby_available,
+            },
+            "bunches": bunches,
+            "largest_gaps": largest_gaps,
+            "worst_stops": stops.into_iter().take(3).map(|s| s.1).collect::<Vec<_>>(),
+        });
+        if include_buses {
+            let gm = self.gaps_m();
+            v["bus_fields"] = json!(["id", "dir", "near", "load_pct", "gap_ahead_min", "gap_behind_min", "status"]);
+            v["buses"] = json!(
+                order
+                    .iter()
+                    .map(|&i| {
+                        let b = &self.buses[i];
+                        let (ahead, behind) = gm[i].unwrap_or((0.0, 0.0));
+                        json!([
+                            b.id,
+                            c.direction_at(b.pos).letter(),
+                            self.near_stop(b.pos),
+                            100 * b.load / CAPACITY,
+                            r1(self.m_to_min(ahead)),
+                            r1(self.m_to_min(behind)),
+                            b.state
+                        ])
+                    })
+                    .collect::<Vec<_>>()
+            );
+        }
+        if let Value::Object(map) = extra {
+            for (key, val) in map {
+                v[key] = val;
+            }
+        }
+        v
+    }
+
     /// Dashboard view.
     pub fn snapshot(&self) -> Value {
         let c = &self.corridor;

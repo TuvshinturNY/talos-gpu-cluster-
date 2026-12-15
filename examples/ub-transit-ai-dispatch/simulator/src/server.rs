@@ -155,7 +155,7 @@ pub async fn run_clock(state: AppState) {
 /// One LLM round trip: retrieve rules, ask the model, apply the validated actions, log it.
 async fn decide(state: AppState, generation: u64, request: DispatchRequest) {
     let rules = state.knowledge.search(&build_query(&request.telemetry), 3).await;
-    let result = state.dispatcher.decide(&request.telemetry, &rules).await;
+    let result = state.dispatcher.decide(&request, &rules).await;
     let (entry, run_id) = {
         let mut runner = state.runner.lock().expect("runner lock");
         (runner.deliver(generation, &request, &result, &rules), runner.run_id.clone())

@@ -273,6 +273,10 @@ const I18N = {
     code_bus_short_turning: "the bus is already turning back", code_terminal_in_skip: "it would skip a terminal",
     code_short_turn_limit: "only one turn-back per 10 min", code_no_turn_stop: "no stop ahead to turn at",
     code_bus_too_full_turn: "the bus is over half full, too many riders would have to change",
+    code_duplicate_bus: "the same bus twice in one decision",
+    policySet: "Set policy ({regime}): hold each bus until the one ahead is {t}% of the target gap away, at most {m} s, for {v} min",
+    regime_normal: "normal", regime_jam: "traffic jam", regime_recovery: "recovery after a jam",
+    placebo: "Control run: random settings, no AI",
     trigJam: "traffic jam", trigBunch: "{n} buses bunched", trigCv: "uneven spacing (CV {v})", trigWait: "longest wait {v} min",
     evStandby: "Standby bus {bus} entered service at {stop} ({src})",
     evTurn: "Bus {bus} turned back at {stop}, {n} riders changed bus",
@@ -338,6 +342,10 @@ const I18N = {
     code_bus_short_turning: "автобус аль хэдийн эргэж буцаж байна", code_terminal_in_skip: "эцсийн буудлыг алгасах байсан",
     code_short_turn_limit: "10 минутад зөвхөн нэг удаа эргүүлж болно", code_no_turn_stop: "урд нь эргэх буудал алга",
     code_bus_too_full_turn: "автобус хагасаас илүү дүүрэн, олон зорчигч автобус солих болно",
+    code_duplicate_bus: "нэг шийдвэрт нэг автобус хоёр удаа",
+    policySet: "Бодлого ({regime}): урд автобус зорилтот зайн {t}% хүртэл холдтол автобус бүрийг хүлээлгэнэ, дээд тал нь {m} сек, {v} минутын турш",
+    regime_normal: "хэвийн", regime_jam: "түгжрэл", regime_recovery: "түгжрэлийн дараах сэргэлт",
+    placebo: "Хяналтын туршилт: санамсаргүй тохиргоо, хиймэл оюунгүй",
     trigJam: "түгжрэл", trigBunch: "{n} автобус бөөгнөрсөн", trigCv: "жигд бус зай (CV {v})", trigWait: "хамгийн урт хүлээлт {v} мин",
     evStandby: "{bus} нөөц автобус {stop} буудлаас үйлчилгээнд гарсан ({src})",
     evTurn: "{bus} автобус {stop} буудал дээр эргэж буцсан, {n} зорчигч автобус сольсон",
@@ -698,6 +706,8 @@ function renderFeed(s) {
   feed.innerHTML = ds.map((d) => `<li>
       <div class="meta num">${esc(t("asked", { t1: d.requested_at, t2: d.applied_at, s: fmt(d.latency_ms / 1000) }))}</div>
       <div class="meta">${esc(t("triggers"))} ${esc(d.triggers.map(trigText).join(", "))}</div>
+      ${d.mode === "placebo" ? `<div class="meta">${esc(t("placebo"))}</div>` : ""}
+      ${d.policy ? `<div>${esc(t("policySet", { regime: t("regime_" + d.policy.regime), t: d.policy.hold_target_pct, m: d.policy.max_hold_s, v: d.policy.valid_min }))}</div>` : ""}
       ${d.error ? `<div class="why">${esc(t("aiDown"))}</div>` : `<ul>${d.actions.map((a) => `<li class="${a.applied ? "ok" : "no"}">${esc(actionText(a))}${a.applied ? "" :
         ` <span class="muted">(${esc(t("blocked"))} ${esc(t("code_" + a.code))})</span>`}</li>`).join("")}</ul>`}
       ${d.assessment && !d.error ? `<details><summary>${esc(t("whyModel"))}</summary><p class="why">${esc(d.assessment)}</p></details>` : ""}

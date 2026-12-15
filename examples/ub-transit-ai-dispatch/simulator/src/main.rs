@@ -1,10 +1,14 @@
 //! `ub-transit-sim`            serve the dashboard and API (default)
 //! `ub-transit-sim compare`    run all modes headless for one full run and print a table
+//! `ub-transit-sim eval [--seeds N] [--first-seed S] [--variants b,actions-v1,actions,policy,placebo] [--out DIR]`
+//!                             lockstep multi-seed evaluation against Ollama (see `eval.rs`)
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use ub_transit_sim::config::Settings;
 use ub_transit_sim::corridor::Corridor;
+use ub_transit_sim::eval::{Variant, run_eval};
 use ub_transit_sim::runner::{MODES, build_sims};
 use ub_transit_sim::server::{AppState, router, run_clock};
 
@@ -12,10 +16,35 @@ use ub_transit_sim::server::{AppState, router, run_clock};
 async fn main() {
     tracing_subscriber::fmt().with_target(false).init();
     let settings = Arc::new(Settings::from_env());
+    let args: Vec<String> = std::env::args().collect();
 
-    if std::env::args().nth(1).as_deref() == Some("compare") {
-        compare(&settings);
-        return;
+    match args.get(1).map(String::as_str) {
+        Some("compare") => {
+            compare(&settings);
+            return;
+        }
+        Some("eval") => {
+            let flag = |name: &str| args.iter().position(|a| a == name).and_then(|i| args.get(i + 1)).cloned();
+            let n: u64 = flag("--seeds").and_then(|v| v.parse().ok()).unwrap_or(20);
+            let first: u64 = flag("--first-seed").and_then(|v| v.parse().ok()).unwrap_or(1);
+            let variants: Vec<Variant> = flag("--variants")
+                .unwrap_or_else(|| "a,b,actions-v1,actions,policy,placebo".into())
+                .split(',')
+                .filter_map(|v| {
+                    let parsed = Variant::parse(v);
+                    if parsed.is_none() {
+                        eprintln!("ignoring unknown variant {v}");
+                    }
+                    parsed
+                })
+                .collect();
+            let out = flag("--out").map(PathBuf::from);
+            let seeds: Vec<u64> = (first..first + n).collect();
+            let summary = run_eval(settings, seeds, variants, out.as_deref()).await;
+            println!("\n{summary}");
+            return;
+        }
+        _ => {}
     }
 
     let state = AppState::new(settings.clone());

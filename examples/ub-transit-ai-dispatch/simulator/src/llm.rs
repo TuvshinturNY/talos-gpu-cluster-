@@ -1,9 +1,20 @@
-//! Ollama client for mode C's dispatch decisions.
+//! Ollama client and prompts for mode C.
 //!
-//! The LLM gets compact telemetry plus retrieved playbook rules and must answer with JSON
-//! matching [`decision_schema`]. Ollama enforces the schema while generating (`format`), serde
-//! checks it again, and `LlmAssisted::apply` validates each action against the live
-//! simulation before anything happens.
+//! Three prompt/schema generations live side by side so they can be compared on equal terms:
+//!
+//! * `actions-v1`: the original per-bus actions with a static schema (baseline v1).
+//! * `actions` (v2): per-bus actions with a schema built for each request. Only buses in service
+//!   can be named, every action type carries its own required fields, the standby action exists
+//!   only while a standby bus is left, and at most two actions fit. Invalid actions cannot be
+//!   generated at all; the safety check in `controllers` stays as the backstop.
+//! * `policy`: the LLM no longer touches individual buses. It sets the rule controller's two
+//!   parameters (hold target and maximum hold) for a regime, with a validity window, and may
+//!   release a standby bus. The rule keeps sole authority over holds.
+//!
+//! Ollama enforces the schema while generating (`format`). Verified on Ollama 0.40.22: `enum`,
+//! `anyOf` of objects, `required`, `maxItems` and key order are all honoured, even under
+//! adversarial prompts. At temperature 0 a JSON grammar can let the model emit only whitespace until the
+//! token cap; the v2 prompts therefore ask for one line of compact JSON, which fixed it (4/4 vs 0/4).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -11,7 +22,8 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::config::Settings;
+use crate::config::{LlmMode, Settings};
+use crate::controllers::DispatchRequest;
 use crate::knowledge::Rule;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -45,10 +57,21 @@ impl Action {
     }
 }
 
+/// Policy-mode answer: parameters for the rule controller, plus an optional standby release.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Policy {
+    pub regime: String,
+    pub hold_target_pct: i64,
+    pub max_hold_s: i64,
+    pub standby: String, // "NONE" or a terminal key
+    pub valid_min: i64,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Decision {
     pub assessment: String,
     pub actions: Vec<Action>,
+    pub policy: Option<Policy>,
 }
 
 #[derive(Clone, Debug)]
@@ -57,10 +80,36 @@ pub struct DispatchResult {
     pub latency_ms: u64,
     pub raw: String,
     pub error: Option<String>,
+    pub output_tokens: Option<u64>,
 }
 
-/// Passed to Ollama as `format`. Only keywords that Ollama's grammar conversion supports;
-/// numeric limits are enforced in code instead.
+/// What the schema for one request may allow, taken from the simulation at request time.
+#[derive(Clone, Debug)]
+pub struct RequestContext {
+    pub mode: LlmMode,
+    pub bus_ids: Vec<String>,
+    pub standby_available: usize,
+}
+
+pub const TERMINALS: [&str; 2] = ["TAVAN_SHAR", "OFFICERS_PALACE"];
+pub const HOLD_SECONDS_V2: [i64; 3] = [30, 60, 90];
+pub const POLICY_REGIMES: [&str; 3] = ["normal", "jam", "recovery"];
+pub const POLICY_HOLD_TARGETS: [i64; 4] = [60, 70, 80, 90];
+pub const POLICY_MAX_HOLDS: [i64; 4] = [60, 90, 120, 180];
+pub const POLICY_VALID_MIN: [i64; 3] = [5, 10, 15];
+
+pub fn prompt_version(mode: LlmMode) -> &'static str {
+    match mode {
+        LlmMode::ActionsV1 => "actions-v1",
+        LlmMode::Actions => "actions-v2",
+        LlmMode::Policy => "policy-v1",
+        LlmMode::Placebo => "placebo",
+    }
+}
+
+// ------------------------------------------------------------------------------------- schemas
+
+/// v1 schema, unchanged, so baseline runs stay comparable.
 pub fn decision_schema() -> Value {
     json!({
         "type": "object",
@@ -87,6 +136,83 @@ pub fn decision_schema() -> Value {
     })
 }
 
+fn variant(props: Value, required: &[&str]) -> Value {
+    json!({"type": "object", "properties": props, "required": required})
+}
+
+/// v2 actions schema for one request: every action is a complete object with its own required
+/// fields, ids come from the buses in service, and standby exists only while one is left.
+pub fn actions_schema(ctx: &RequestContext) -> Value {
+    let ids = &ctx.bus_ids;
+    let mut variants = vec![
+        variant(
+            json!({"action": {"type": "string", "enum": ["HOLD_AT_STOP"]},
+                   "bus_id": {"type": "string", "enum": ids},
+                   "seconds": {"type": "integer", "enum": HOLD_SECONDS_V2}}),
+            &["action", "bus_id", "seconds"],
+        ),
+        variant(
+            json!({"action": {"type": "string", "enum": ["EXPRESS_SKIP"]},
+                   "bus_id": {"type": "string", "enum": ids},
+                   "stops": {"type": "integer", "enum": [1, 2]}}),
+            &["action", "bus_id", "stops"],
+        ),
+        variant(
+            json!({"action": {"type": "string", "enum": ["SHORT_TURN"]}, "bus_id": {"type": "string", "enum": ids}}),
+            &["action", "bus_id"],
+        ),
+        variant(json!({"action": {"type": "string", "enum": ["NO_ACTION"]}}), &["action"]),
+    ];
+    if ctx.standby_available > 0 {
+        variants.insert(
+            3,
+            variant(
+                json!({"action": {"type": "string", "enum": ["DISPATCH_STANDBY"]},
+                       "terminal": {"type": "string", "enum": TERMINALS}}),
+                &["action", "terminal"],
+            ),
+        );
+    }
+    json!({
+        "type": "object",
+        "properties": {
+            "a_why": {"type": "string", "maxLength": 160},
+            "b_actions": {"type": "array", "minItems": 1, "maxItems": 2, "items": {"anyOf": variants}}
+        },
+        "required": ["a_why", "b_actions"]
+    })
+}
+
+/// Policy schema: settings come from short lists; standby release only while one is left.
+pub fn policy_schema(ctx: &RequestContext) -> Value {
+    let mut standby: Vec<&str> = vec!["NONE"];
+    if ctx.standby_available > 0 {
+        standby.extend(TERMINALS);
+    }
+    json!({
+        "type": "object",
+        "properties": {
+            "a_why": {"type": "string", "maxLength": 160},
+            "b_regime": {"type": "string", "enum": POLICY_REGIMES},
+            "c_hold_target_pct": {"type": "integer", "enum": POLICY_HOLD_TARGETS},
+            "d_max_hold_s": {"type": "integer", "enum": POLICY_MAX_HOLDS},
+            "e_standby": {"type": "string", "enum": standby},
+            "f_valid_min": {"type": "integer", "enum": POLICY_VALID_MIN}
+        },
+        "required": ["a_why", "b_regime", "c_hold_target_pct", "d_max_hold_s", "e_standby", "f_valid_min"]
+    })
+}
+
+pub fn schema_for(ctx: &RequestContext) -> Value {
+    match ctx.mode {
+        LlmMode::ActionsV1 | LlmMode::Placebo => decision_schema(),
+        LlmMode::Actions => actions_schema(ctx),
+        LlmMode::Policy => policy_schema(ctx),
+    }
+}
+
+// ------------------------------------------------------------------------------------- prompts
+
 pub const SYSTEM_PROMPT: &str = "\
 You are the dispatch supervisor for a simulated bus route on Peace Avenue, Ulaanbaatar, during a {temp} °C \
 winter morning rush. Buses loop eastbound from Tavan Shar to Officers' Palace and back westbound.
@@ -112,8 +238,55 @@ Use only bus ids from the telemetry. Base every decision on the numbers given; d
 Telemetry may be a minute or two old by the time your actions apply. Keep reasons under 20 words.
 Answer with JSON only.";
 
-pub fn system_prompt(settings: &Settings) -> String {
-    SYSTEM_PROMPT
+pub const SYSTEM_PROMPT_ACTIONS_V2: &str = "\
+You supervise buses on a simulated route along Peace Avenue, Ulaanbaatar, at {temp} °C. Buses loop eastbound \
+from Tavan Shar to Officers' Palace and back westbound.
+
+A rule already holds every bus at its stop until the bus ahead is far enough away. Do not repeat its work. \
+Intervene only for what the rule cannot fix: an active jam, a gap much larger than the target headway, or a \
+bunch of three or more buses.
+
+Actions (one or two; NO_ACTION is the right answer most of the time):
+- HOLD_AT_STOP: only for a bus directly behind another inside a bunch. Never for a bus with a large gap ahead.
+- EXPRESS_SKIP: the lead bus of a bunch skips stops to close the gap ahead; the bus behind serves them.
+- SHORT_TURN: a bus under half full turns back to fill a large gap in the other direction.
+- DISPATCH_STANDBY: put a standby bus into the largest gap, at the terminal where that gap starts. Standby \
+buses are scarce: while a jam is active, keep at least one in reserve.
+- NO_ACTION: the service is recovering or the rule is coping.
+
+Waits over {freeze} minutes at this temperature are a health risk. Your actions apply about a minute after \
+the telemetry was taken.
+Write a_why first, at most 15 words, then b_actions.
+Answer with one line of compact JSON, no line breaks.";
+
+pub const SYSTEM_PROMPT_POLICY: &str = "\
+You tune the dispatch policy for a simulated bus route along Peace Avenue, Ulaanbaatar, at {temp} °C.
+
+A rule controller acts every second. At each stop it holds a bus until the bus ahead is at least \
+hold_target_pct percent of the target headway away, but never longer than max_hold_s. You choose these two \
+settings for the next few minutes, and whether to release a standby bus now.
+
+Guidance:
+- normal: buses roughly evenly spaced. Use hold_target_pct 80 and max_hold_s 180, the defaults.
+- jam: traffic is stalled. Holding buses behind a jam only spreads the delay. Use a low hold target (60-70) \
+and a short maximum hold (60-90).
+- recovery: after a jam the buses arrive in bunches. Use a high hold target (80-90) to space them out again, \
+maximum hold 120-180.
+- Standby buses are scarce (standby_buses_left). Release one only into a gap more than twice the target \
+headway, at the terminal where that gap starts, and keep one in reserve while a jam is active. Otherwise NONE.
+- valid_min: how long the settings stay in force before reverting to the defaults.
+
+Waits over {freeze} minutes at this temperature are a health risk.
+Write a_why first, at most 15 words, then the settings.
+Answer with one line of compact JSON, no line breaks.";
+
+pub fn system_prompt(settings: &Settings, mode: LlmMode) -> String {
+    let template = match mode {
+        LlmMode::ActionsV1 | LlmMode::Placebo => SYSTEM_PROMPT,
+        LlmMode::Actions => SYSTEM_PROMPT_ACTIONS_V2,
+        LlmMode::Policy => SYSTEM_PROMPT_POLICY,
+    };
+    template
         .replace("{temp}", &format!("{:.0}", settings.outside_temp_c))
         .replace("{freeze}", &format!("{:.0}", settings.freeze_risk_wait_min))
 }
@@ -129,6 +302,8 @@ pub fn user_message(telemetry: &Value, rules: &[Rule]) -> String {
     out
 }
 
+// ------------------------------------------------------------------------------------- parsing
+
 /// Remove any `<think>...</think>` block a reasoning model may still emit.
 fn strip_think(content: &str) -> String {
     let mut s = content.to_string();
@@ -141,16 +316,38 @@ fn strip_think(content: &str) -> String {
     s.trim().to_string()
 }
 
-/// Parse the model's reply. Invalid individual actions are dropped, not fatal.
-pub fn parse_decision(content: &str) -> Result<Decision, String> {
+/// Parse the model's reply for the given mode. Invalid individual actions are dropped, not fatal.
+pub fn parse_decision(content: &str, mode: LlmMode) -> Result<Decision, String> {
     let data: Value = serde_json::from_str(&strip_think(content)).map_err(|e| format!("invalid JSON: {e}"))?;
-    let assessment: String = data["assessment"].as_str().unwrap_or_default().chars().take(600).collect();
-    let actions = data["actions"]
-        .as_array()
-        .map(|items| items.iter().filter_map(|item| serde_json::from_value::<Action>(item.clone()).ok()).collect())
-        .unwrap_or_default();
-    Ok(Decision { assessment, actions })
+    let text = |key: &str| -> String { data[key].as_str().unwrap_or_default().chars().take(600).collect() };
+    let actions_from = |key: &str| -> Vec<Action> {
+        data[key]
+            .as_array()
+            .map(|items| items.iter().filter_map(|item| serde_json::from_value::<Action>(item.clone()).ok()).collect())
+            .unwrap_or_default()
+    };
+    match mode {
+        LlmMode::ActionsV1 | LlmMode::Placebo => {
+            Ok(Decision { assessment: text("assessment"), actions: actions_from("actions"), policy: None })
+        }
+        LlmMode::Actions => {
+            Ok(Decision { assessment: text("a_why"), actions: actions_from("b_actions"), policy: None })
+        }
+        LlmMode::Policy => {
+            let int = |key: &str| data[key].as_i64().ok_or_else(|| format!("missing {key}"));
+            let policy = Policy {
+                regime: data["b_regime"].as_str().ok_or("missing b_regime")?.to_string(),
+                hold_target_pct: int("c_hold_target_pct")?,
+                max_hold_s: int("d_max_hold_s")?,
+                standby: data["e_standby"].as_str().unwrap_or("NONE").to_string(),
+                valid_min: int("f_valid_min")?,
+            };
+            Ok(Decision { assessment: text("a_why"), actions: Vec::new(), policy: Some(policy) })
+        }
+    }
 }
+
+// ------------------------------------------------------------------------------------- client
 
 pub struct Dispatcher {
     settings: Arc<Settings>,
@@ -166,22 +363,37 @@ impl Dispatcher {
         Dispatcher { settings, http }
     }
 
-    pub async fn decide(&self, telemetry: &Value, rules: &[Rule]) -> DispatchResult {
+    /// Request body for one decision. Exposed for tests and offline replay.
+    pub fn request_body(&self, request: &DispatchRequest, rules: &[Rule]) -> Value {
         let s = &self.settings;
-        let body = json!({
+        let mode = request.context.mode;
+        let v1 = matches!(mode, LlmMode::ActionsV1 | LlmMode::Placebo);
+        // v2 latency hygiene: keep the model resident and cap output well above the schema's maximum.
+        let num_predict = match mode {
+            LlmMode::Policy => 160,
+            LlmMode::Actions => 220,
+            _ => 512,
+        };
+        json!({
             "model": s.llm_model,
             "stream": false,
-            "think": false,            // Qwen3 thinking would add tens of seconds per decision
-            "format": decision_schema(),
-            "keep_alive": "30m",
+            "think": false,
+            "format": schema_for(&request.context),
+            "keep_alive": if v1 { json!("30m") } else { json!(-1) },
             // num_ctx is not set on purpose: a per-request context size different from the server's
             // OLLAMA_CONTEXT_LENGTH would force a model reload.
-            "options": {"temperature": 0, "seed": s.seed},
+            "options": {"temperature": 0, "seed": s.seed, "num_predict": num_predict},
             "messages": [
-                {"role": "system", "content": system_prompt(s)},
-                {"role": "user", "content": user_message(telemetry, rules)},
+                {"role": "system", "content": system_prompt(s, mode)},
+                {"role": "user", "content": user_message(&request.telemetry, rules)},
             ],
-        });
+        })
+    }
+
+    pub async fn decide(&self, request: &DispatchRequest, rules: &[Rule]) -> DispatchResult {
+        let s = &self.settings;
+        let mode = request.context.mode;
+        let body = self.request_body(request, rules);
         let started = Instant::now();
         let result = async {
             let resp = self
@@ -195,18 +407,22 @@ impl Dispatcher {
                 .map_err(|e| format!("Ollama error: {e}"))?;
             let reply: Value = resp.json().await.map_err(|e| format!("invalid response: {e}"))?;
             let content = reply["message"]["content"].as_str().unwrap_or_default().to_string();
-            let decision = parse_decision(&content)?;
-            Ok::<_, String>((decision, content))
+            let tokens = reply["eval_count"].as_u64();
+            let decision = parse_decision(&content, mode)?;
+            Ok::<_, String>((decision, content, tokens))
         }
         .await;
         let latency_ms = started.elapsed().as_millis() as u64;
         match result {
-            Ok((decision, raw)) => DispatchResult { decision: Some(decision), latency_ms, raw, error: None },
+            Ok((decision, raw, output_tokens)) => {
+                DispatchResult { decision: Some(decision), latency_ms, raw, error: None, output_tokens }
+            }
             Err(e) => DispatchResult {
                 decision: None,
                 latency_ms,
                 raw: String::new(),
                 error: Some(e.chars().take(300).collect()),
+                output_tokens: None,
             },
         }
     }
@@ -216,19 +432,50 @@ impl Dispatcher {
 mod tests {
     use super::*;
 
-    #[test]
-    fn drops_invalid_actions_and_think_blocks() {
-        let ok = parse_decision(r#"{"assessment":"a","actions":[{"action":"NO_ACTION","reason":"x"}]}"#).unwrap();
-        assert_eq!(ok.actions.len(), 1);
-        let bad = parse_decision(r#"<think>hmm</think>{"assessment":"a","actions":[{"action":"FLY","reason":"x"}]}"#)
-            .unwrap();
-        assert_eq!(bad.actions.len(), 0);
-        assert!(parse_decision("not json").is_err());
+    fn ctx(mode: LlmMode, standby: usize) -> RequestContext {
+        RequestContext { mode, bus_ids: vec!["B01".into(), "B02".into()], standby_available: standby }
     }
 
     #[test]
-    fn prompt_fills_placeholders() {
-        let p = system_prompt(&Settings::default());
-        assert!(p.contains("-30 °C") && p.contains("over 20 minutes") && !p.contains('{'));
+    fn v1_parsing_drops_invalid_actions_and_think_blocks() {
+        let ok =
+            parse_decision(r#"{"assessment":"a","actions":[{"action":"NO_ACTION","reason":"x"}]}"#, LlmMode::ActionsV1)
+                .unwrap();
+        assert_eq!(ok.actions.len(), 1);
+        let bad = parse_decision(
+            r#"<think>hmm</think>{"assessment":"a","actions":[{"action":"FLY","reason":"x"}]}"#,
+            LlmMode::ActionsV1,
+        )
+        .unwrap();
+        assert_eq!(bad.actions.len(), 0);
+        assert!(parse_decision("not json", LlmMode::ActionsV1).is_err());
+    }
+
+    #[test]
+    fn actions_schema_tracks_state() {
+        let with = actions_schema(&ctx(LlmMode::Actions, 1)).to_string();
+        let without = actions_schema(&ctx(LlmMode::Actions, 0)).to_string();
+        assert!(with.contains("DISPATCH_STANDBY") && !without.contains("DISPATCH_STANDBY"));
+        assert!(with.contains(r#""enum":["B01","B02"]"#));
+    }
+
+    #[test]
+    fn policy_schema_and_parsing() {
+        let none_left = policy_schema(&ctx(LlmMode::Policy, 0)).to_string();
+        assert!(none_left.contains(r#""enum":["NONE"]"#));
+        let d = parse_decision(
+            r#"{"a_why":"jam west","b_regime":"jam","c_hold_target_pct":60,"d_max_hold_s":90,"e_standby":"NONE","f_valid_min":10}"#,
+            LlmMode::Policy,
+        )
+        .unwrap();
+        assert_eq!(d.policy.unwrap().hold_target_pct, 60);
+    }
+
+    #[test]
+    fn prompts_fill_placeholders() {
+        for mode in [LlmMode::ActionsV1, LlmMode::Actions, LlmMode::Policy] {
+            let p = system_prompt(&Settings::default(), mode);
+            assert!(p.contains("-30 °C") && !p.contains('{'), "{mode}");
+        }
     }
 }

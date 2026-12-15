@@ -5,6 +5,46 @@
 //! never logged (this type deliberately does not implement `Debug`).
 
 use std::env;
+use std::fmt;
+
+/// How mode C uses the LLM.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LlmMode {
+    /// Baseline v1: per-bus actions, static schema, original prompt.
+    ActionsV1,
+    /// Per-bus actions with a per-request schema (valid ids only, budgets enforced) and the v2 prompt.
+    Actions,
+    /// The LLM sets the rule controller's parameters and standby release, with a validity window.
+    Policy,
+    /// Control arm for evaluation: random parameter changes at the same moments, no LLM.
+    Placebo,
+}
+
+impl LlmMode {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "actions-v1" | "v1" => Some(LlmMode::ActionsV1),
+            "actions" | "actions-v2" => Some(LlmMode::Actions),
+            "policy" => Some(LlmMode::Policy),
+            "placebo" => Some(LlmMode::Placebo),
+            _ => None,
+        }
+    }
+    pub fn as_str(self) -> &'static str {
+        match self {
+            LlmMode::ActionsV1 => "actions-v1",
+            LlmMode::Actions => "actions",
+            LlmMode::Policy => "policy",
+            LlmMode::Placebo => "placebo",
+        }
+    }
+}
+
+impl fmt::Display for LlmMode {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
 
 #[derive(Clone)]
 pub struct Settings {
@@ -26,6 +66,7 @@ pub struct Settings {
     pub llm_model: String,
     pub llm_timeout_s: f64,
     pub llm_cooldown_s: f64, // simulated seconds between LLM requests
+    pub llm_mode: LlmMode,
 
     // Embeddings + pgvector (optional; keyword retrieval otherwise)
     pub embed_model: String,
@@ -64,6 +105,7 @@ impl Default for Settings {
             llm_model: "qwen3:8b".into(),
             llm_timeout_s: 90.0,
             llm_cooldown_s: 180.0,
+            llm_mode: LlmMode::Policy,
             embed_model: "nomic-embed-text".into(),
             embed_dim: 768,
             pg: None,
@@ -121,6 +163,7 @@ impl Settings {
             llm_model: text("LLM_MODEL", &d.llm_model),
             llm_timeout_s: parse("LLM_TIMEOUT_S", d.llm_timeout_s),
             llm_cooldown_s: parse("LLM_COOLDOWN_S", d.llm_cooldown_s),
+            llm_mode: env::var("LLM_MODE").ok().and_then(|v| LlmMode::parse(&v)).unwrap_or(d.llm_mode),
             embed_model: text("EMBED_MODEL", &d.embed_model),
             embed_dim: parse("EMBED_DIM", d.embed_dim),
             pg,

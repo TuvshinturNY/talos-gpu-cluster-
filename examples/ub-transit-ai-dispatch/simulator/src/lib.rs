@@ -8,6 +8,7 @@
 pub mod config;
 pub mod controllers;
 pub mod corridor;
+pub mod eval;
 pub mod knowledge;
 pub mod llm;
 pub mod rng;

@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use ub_transit_sim::config::Settings;
+use ub_transit_sim::config::{LlmMode, Settings};
 use ub_transit_sim::controllers::{Controller, DispatchRequest, Headway, LlmAssisted};
 use ub_transit_sim::corridor::Corridor;
-use ub_transit_sim::llm::{Action, ActionName, Decision, DispatchResult};
+use ub_transit_sim::llm::{Action, ActionName, Decision, DispatchResult, Policy, RequestContext};
 use ub_transit_sim::sim::{BusState, Kpis, Simulation};
 
 fn settings() -> Settings {
@@ -106,7 +106,7 @@ fn deterministic_for_a_seed() {
 }
 
 fn llm_sim() -> Simulation {
-    let mut sim = new_sim(settings(), Controller::Llm(LlmAssisted::new(true, 60.0, 20.0)));
+    let mut sim = new_sim(settings(), Controller::Llm(LlmAssisted::new(true, LlmMode::ActionsV1, 60.0, 20.0, 42)));
     run(&mut sim, 10);
     sim
 }
@@ -120,6 +120,7 @@ fn deliver(sim: &mut Simulation, result: DispatchResult) -> ub_transit_sim::cont
         telemetry: sim.telemetry(&["test".into()]),
         requested_at_s: sim.t,
         triggers: vec!["test".into()],
+        context: RequestContext { mode: LlmMode::ActionsV1, bus_ids: vec![], standby_available: 0 },
     };
     let mut controller = std::mem::take(&mut sim.controller);
     let entry = match &mut controller {
@@ -132,10 +133,11 @@ fn deliver(sim: &mut Simulation, result: DispatchResult) -> ub_transit_sim::cont
 
 fn decision(actions: Vec<Action>) -> DispatchResult {
     DispatchResult {
-        decision: Some(Decision { assessment: "test".into(), actions }),
+        decision: Some(Decision { assessment: "test".into(), actions, policy: None }),
         latency_ms: 5,
         raw: String::new(),
         error: None,
+        output_tokens: None,
     }
 }
 
@@ -187,8 +189,13 @@ fn short_turn_moves_bus_to_other_direction() {
 #[test]
 fn llm_failure_falls_back_to_rules() {
     let mut sim = llm_sim();
-    let failed =
-        DispatchResult { decision: None, latency_ms: 90_000, raw: String::new(), error: Some("timeout".into()) };
+    let failed = DispatchResult {
+        decision: None,
+        latency_ms: 90_000,
+        raw: String::new(),
+        error: Some("timeout".into()),
+        output_tokens: None,
+    };
     let entry = deliver(&mut sim, failed);
     assert!(entry.assessment.contains("rules"));
     match &sim.controller {
@@ -202,4 +209,88 @@ fn telemetry_stays_small() {
     let sim = llm_sim();
     let payload = sim.telemetry(&["test".into()]).to_string();
     assert!(payload.len() < 6_000, "telemetry is {} bytes", payload.len()); // keeps the prompt small for 8 GB
+}
+
+// ------------------------------------------------------------------------------------- v2
+
+fn policy_sim(mode: LlmMode) -> Simulation {
+    let mut sim = new_sim(settings(), Controller::Llm(LlmAssisted::new(true, mode, 60.0, 20.0, 42)));
+    run(&mut sim, 10);
+    sim
+}
+
+fn deliver_policy(sim: &mut Simulation, policy: Policy) -> ub_transit_sim::controllers::DecisionEntry {
+    let request = DispatchRequest {
+        telemetry: sim.telemetry_v2(&["test".into()], false, serde_json::json!({})),
+        requested_at_s: sim.t,
+        triggers: vec!["test".into()],
+        context: RequestContext { mode: LlmMode::Policy, bus_ids: vec![], standby_available: sim.standby_available() },
+    };
+    let result = DispatchResult {
+        decision: Some(Decision { assessment: "test".into(), actions: vec![], policy: Some(policy) }),
+        latency_ms: 5,
+        raw: String::new(),
+        error: None,
+        output_tokens: Some(30),
+    };
+    let mut controller = std::mem::take(&mut sim.controller);
+    let entry = match &mut controller {
+        Controller::Llm(l) => l.deliver(sim, &request, &result, vec![]),
+        _ => unreachable!(),
+    };
+    sim.controller = controller;
+    entry
+}
+
+#[test]
+fn policy_sets_rule_parameters_until_it_expires() {
+    let mut sim = policy_sim(LlmMode::Policy);
+    let entry = deliver_policy(
+        &mut sim,
+        Policy {
+            regime: "jam".into(),
+            hold_target_pct: 60,
+            max_hold_s: 90,
+            standby: "OFFICERS_PALACE".into(),
+            valid_min: 5,
+        },
+    );
+    assert_eq!(entry.actions.len(), 1);
+    assert!(entry.actions[0].applied, "standby release should apply: {:?}", entry.actions[0]);
+    let params = |sim: &Simulation| match &sim.controller {
+        Controller::Llm(l) => l.hold_params(sim.t),
+        _ => unreachable!(),
+    };
+    assert_eq!(params(&sim), (0.6, 90.0));
+    run(&mut sim, 6); // past the 5-minute validity window
+    assert_eq!(params(&sim), (0.8, 180.0));
+}
+
+#[test]
+fn duplicate_bus_in_one_decision_is_rejected() {
+    let mut sim = llm_sim();
+    let i = (0..sim.buses.len()).find(|&i| sim.buses[i].state == BusState::Run && sim.buses[i].load < 60).unwrap();
+    let id = sim.buses[i].id.clone();
+    let mut a = action(ActionName::HoldAtStop, Some(&id));
+    a.seconds = Some(30);
+    let entry = deliver(&mut sim, decision(vec![a.clone(), a]));
+    assert_eq!(entry.actions.iter().map(|o| o.code).collect::<Vec<_>>(), vec!["hold_set", "duplicate_bus"]);
+}
+
+#[test]
+fn placebo_changes_policy_without_an_llm() {
+    let mut sim = policy_sim(LlmMode::Placebo);
+    run(&mut sim, 40);
+    match &sim.controller {
+        Controller::Llm(l) => assert!(!l.decisions.is_empty() && l.pending.is_none()),
+        _ => unreachable!(),
+    }
+}
+
+#[test]
+fn telemetry_v2_is_compact() {
+    let sim = llm_sim();
+    let v1 = sim.telemetry(&["test".into()]).to_string().len();
+    let v2 = sim.telemetry_v2(&["test".into()], false, serde_json::json!({})).to_string().len();
+    assert!(v2 < v1, "v2 {v2} bytes should be smaller than v1 {v1}");
 }

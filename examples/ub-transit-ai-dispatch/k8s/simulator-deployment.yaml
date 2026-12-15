@@ -20,6 +20,8 @@ data:
   OLLAMA_URL: "http://ollama.ai.svc.cluster.local:11434"
   LLM_MODEL: "qwen3:8b"
   LLM_COOLDOWN_S: "180"
+  # actions-v1 | actions | policy | placebo (see the demo README); policy was the best LLM mode in the 2026-12-15 evaluation
+  LLM_MODE: "policy"
   EMBED_MODEL: "nomic-embed-text"
   ALLOW_CONTROLS: "true"
   # libpq connection settings; the password comes from the ub-transit-db Secret.

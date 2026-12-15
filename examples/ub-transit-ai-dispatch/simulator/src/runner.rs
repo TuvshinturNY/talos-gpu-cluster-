@@ -46,7 +46,13 @@ pub fn build_sims(settings: &Arc<Settings>, corridor: &Arc<Corridor>) -> [Simula
         Simulation::new(
             s.clone(),
             corridor.clone(),
-            Controller::Llm(LlmAssisted::new(s.llm_enabled, s.llm_cooldown_s, s.freeze_risk_wait_min)),
+            Controller::Llm(LlmAssisted::new(
+                s.llm_enabled,
+                s.llm_mode,
+                s.llm_cooldown_s,
+                s.freeze_risk_wait_min,
+                s.seed,
+            )),
         ),
     ]
 }
@@ -158,7 +164,7 @@ impl Runner {
             "allow_controls": s.allow_controls,
             "jam": {"active": a.jam_active(), "start_s": a.jam_start.round(), "end_s": a.jam_end.round(),
                     "speed_factor": s.jam_speed_factor},
-            "llm": {"enabled": s.llm_enabled, "model": s.llm_model, "llm": llm_status, "in_flight": in_flight,
+            "llm": {"enabled": s.llm_enabled, "model": s.llm_model, "mode": s.llm_mode.as_str(), "llm": llm_status, "in_flight": in_flight,
                     "decisions": decisions},
             "knowledge": knowledge,
             "modes": modes,

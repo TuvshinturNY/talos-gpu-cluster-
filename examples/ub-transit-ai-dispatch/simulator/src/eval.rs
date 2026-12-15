@@ -302,6 +302,9 @@ pub async fn run_eval(
             runs.push(r);
         }
     }
+    if variants.iter().any(|v| v.needs_llm()) {
+        dispatcher.unload().await; // free the runner's prompt cache (see Dispatcher::unload)
+    }
     let summary = summarize(&runs, &variants, &seeds, &settings);
     if let Some(dir) = out_dir {
         let _ = std::fs::create_dir_all(dir);

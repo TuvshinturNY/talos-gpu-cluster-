@@ -367,8 +367,9 @@ impl Dispatcher {
     pub fn request_body(&self, request: &DispatchRequest, rules: &[Rule]) -> Value {
         let s = &self.settings;
         let mode = request.context.mode;
-        let v1 = matches!(mode, LlmMode::ActionsV1 | LlmMode::Placebo);
-        // v2 latency hygiene: keep the model resident and cap output well above the schema's maximum.
+        // Cap output well above the schema's maximum. keep_alive stays at 30 minutes: Ollama 0.40 runs
+        // llama-server, whose host-RAM prompt cache (8 GiB by default) is only freed when the model unloads.
+        // With keep_alive -1 it grew to about 12 GB on a 16 GB machine during a 120-run evaluation.
         let num_predict = match mode {
             LlmMode::Policy => 160,
             LlmMode::Actions => 220,
@@ -379,7 +380,7 @@ impl Dispatcher {
             "stream": false,
             "think": false,
             "format": schema_for(&request.context),
-            "keep_alive": if v1 { json!("30m") } else { json!(-1) },
+            "keep_alive": "30m",
             // num_ctx is not set on purpose: a per-request context size different from the server's
             // OLLAMA_CONTEXT_LENGTH would force a model reload.
             "options": {"temperature": 0, "seed": s.seed, "num_predict": num_predict},
@@ -388,6 +389,13 @@ impl Dispatcher {
                 {"role": "user", "content": user_message(&request.telemetry, rules)},
             ],
         })
+    }
+
+    /// Ask Ollama to unload the model now, which frees its runner's host-RAM prompt cache.
+    pub async fn unload(&self) {
+        let s = &self.settings;
+        let body = json!({"model": s.llm_model, "keep_alive": 0});
+        let _ = self.http.post(format!("{}/api/generate", s.ollama_url)).json(&body).send().await;
     }
 
     pub async fn decide(&self, request: &DispatchRequest, rules: &[Rule]) -> DispatchResult {

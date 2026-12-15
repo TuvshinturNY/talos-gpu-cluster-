@@ -1,6 +1,6 @@
 //! `ub-transit-sim`            serve the dashboard and API (default)
 //! `ub-transit-sim compare`    run all modes headless for one full run and print a table
-//! `ub-transit-sim eval [--seeds N] [--first-seed S] [--variants b,actions-v1,actions,policy,placebo] [--out DIR]`
+//! `ub-transit-sim eval [--seeds N] [--first-seed S] [--variants b,actions-v1,actions,policy,placebo] [--out DIR] [--diagnose]`
 //!                             lockstep multi-seed evaluation against Ollama (see `eval.rs`)
 
 use std::path::PathBuf;
@@ -40,7 +40,8 @@ async fn main() {
                 .collect();
             let out = flag("--out").map(PathBuf::from);
             let seeds: Vec<u64> = (first..first + n).collect();
-            let summary = run_eval(settings, seeds, variants, out.as_deref()).await;
+            let diagnose = args.iter().any(|a| a == "--diagnose");
+            let summary = run_eval(settings, seeds, variants, out.as_deref(), diagnose).await;
             println!("\n{summary}");
             return;
         }

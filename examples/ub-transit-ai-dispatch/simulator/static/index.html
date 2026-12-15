@@ -11,6 +11,7 @@
     --page: #f9f9f9; --surface: #ffffff; --text: #191919; --text-2: #5f5f5f;
     --grid: #e7e7e7; --axis: #c2c2c2; --border: rgba(11, 11, 11, 0.12); --wash: rgba(11, 11, 11, 0.04);
     --s1: #257de0; --s2: #f47230; --s3: #00a884;
+    --dir-e: #257de0; --dir-w: #6a4ce2;   /* bus colours on the map: eastbound blue, westbound violet */
     --good: #0aac23; --warning: #f2a600; --critical: #dc3c3d;
     --road: #8a8a8a; --focus: #257de0;
   }
@@ -20,6 +21,7 @@
       --page: #0b0b0b; --surface: #191919; --text: #efefef; --text-2: #a3a3a3;
       --grid: #303030; --axis: #474747; --border: rgba(255, 255, 255, 0.12); --wash: rgba(255, 255, 255, 0.05);
       --s1: #338ced; --s2: #e76624; --s3: #00a888;
+      --dir-e: #338ced; --dir-w: #9887ef;
       --road: #9a9a9a; --focus: #338ced;
     }
   }
@@ -363,6 +365,7 @@ const I18N = {
 };
 const MODES = ["A", "B", "C"];
 const COLOR = { A: "var(--s1)", B: "var(--s2)", C: "var(--s3)" };
+const DIR_COLOR = { E: "var(--dir-e)", W: "var(--dir-w)" }; // map buses are coloured by direction
 const params = new URLSearchParams(location.search);
 let lang = params.get("lang") || localStorage.getItem("ub-lang") || ((navigator.language || "").startsWith("mn") ? "mn" : "en");
 if (!I18N[lang]) lang = "en";
@@ -387,8 +390,8 @@ function applyStaticText() {
   for (const el of document.querySelectorAll("[data-i18n]")) el.textContent = t(el.dataset.i18n);
   for (const b of document.querySelectorAll("[data-lang]")) b.setAttribute("aria-pressed", String(b.dataset.lang === lang));
   document.getElementById("map-legend").innerHTML = [
-    `<span>${busSvg("var(--text-2)", "E", false, 1)} ${esc(t("lgEast"))}</span>`,
-    `<span>${busSvg("var(--text-2)", "W", false, 1)} ${esc(t("lgWest"))}</span>`,
+    `<span>${busSvg(DIR_COLOR.E, "E", false, 1)} ${esc(t("lgEast"))}</span>`,
+    `<span>${busSvg(DIR_COLOR.W, "W", false, 1)} ${esc(t("lgWest"))}</span>`,
     `<span>${busSvg("var(--text-2)", "E", true, 1)} ${esc(t("lgBunch"))}</span>`,
     `<span>${esc(t("lgStop"))}</span>`,
     `<span><i class="dot" style="background:var(--good)"></i>${esc(t("lgShort"))}</span>`,
@@ -517,7 +520,7 @@ function renderMap(s) {
     const pos = along(b.d_m);
     const ll = offsetLatLng(pos, b.dir, map.getZoom() < 12.75 ? 7 : 11);
     const small = map.getZoom() < 12.75;
-    const html = busSvg(COLOR[selected], b.dir, b.bunched, small ? 0.7 : 1);
+    const html = busSvg(DIR_COLOR[b.dir], b.dir, b.bunched, small ? 0.7 : 1);
     let mk = busMarkers.get(b.id);
     if (!mk) {
       const sz = small ? [21, 14] : [30, 20];

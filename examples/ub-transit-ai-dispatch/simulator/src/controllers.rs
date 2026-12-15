@@ -34,12 +34,18 @@ pub const MAX_ACTIONS_PER_DECISION: usize = 3;
 
 // Only three controllers exist per run, so the size gap between variants costs nothing.
 #[allow(clippy::large_enum_variant)]
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub enum Controller {
     #[default]
     Static,
     Headway(Headway),
     Llm(LlmAssisted),
+    /// Holding rule with fixed parameters and nothing else. Used to play out candidate policies
+    /// in counterfactual diagnosis (see `eval`).
+    Fixed {
+        hold_target: f64,
+        max_hold_s: f64,
+    },
 }
 
 impl Controller {
@@ -48,6 +54,7 @@ impl Controller {
             Controller::Static => "A",
             Controller::Headway(_) => "B",
             Controller::Llm(_) => "C",
+            Controller::Fixed { .. } => "F",
         }
     }
 
@@ -56,6 +63,7 @@ impl Controller {
             Controller::Static => "A · Static schedule",
             Controller::Headway(_) => "B · Rule-based headway control",
             Controller::Llm(_) => "C · LLM-assisted dispatch",
+            Controller::Fixed { .. } => "F · Fixed holding parameters",
         }
     }
 
@@ -70,12 +78,13 @@ impl Controller {
                 "Mode B's holding rule plus an LLM supervisor (Ollama) that is called on anomalies. \
                  Falls back to mode B's rules."
             }
+            Controller::Fixed { .. } => "Holding rule with fixed parameters; used for counterfactual diagnosis.",
         }
     }
 
     pub fn reset(&mut self) {
         match self {
-            Controller::Static => {}
+            Controller::Static | Controller::Fixed { .. } => {}
             Controller::Headway(h) => h.reset(),
             Controller::Llm(l) => l.reset(),
         }
@@ -85,18 +94,19 @@ impl Controller {
     pub fn hold_seconds(&self, sim: &Simulation, i: usize) -> f64 {
         match self {
             Controller::Static => 0.0,
-            Controller::Headway(_) => forward_headway_hold(sim, i, HOLD_TARGET_FRACTION, MAX_RULE_HOLD_S),
+            Controller::Headway(h) => forward_headway_hold(sim, i, h.hold_target, h.max_hold_s),
             Controller::Llm(l) => {
                 let (target, cap) = l.hold_params(sim.t);
                 forward_headway_hold(sim, i, target, cap)
             }
+            Controller::Fixed { hold_target, max_hold_s } => forward_headway_hold(sim, i, *hold_target, *max_hold_s),
         }
     }
 
     /// Called once per simulated minute.
     pub fn periodic(&mut self, sim: &mut Simulation) {
         match self {
-            Controller::Static => {}
+            Controller::Static | Controller::Fixed { .. } => {}
             Controller::Headway(h) => h.periodic(sim),
             Controller::Llm(l) => l.periodic(sim),
         }
@@ -113,14 +123,31 @@ fn forward_headway_hold(sim: &Simulation, i: usize, target: f64, cap: f64) -> f6
 }
 
 // --------------------------------------------------------------------------- mode B
+#[derive(Clone)]
 pub struct Headway {
     pub standby_rule: bool,
+    pub hold_target: f64,
+    pub max_hold_s: f64,
+    pub standby_gap_factor: f64,
     next_standby_t: f64,
 }
 
 impl Headway {
+    /// Mode B as designed: 80% hold target, holds up to 180 s, standby into gaps over 2.2 headways.
     pub fn new(standby_rule: bool) -> Self {
-        Headway { standby_rule, next_standby_t: 0.0 }
+        Headway {
+            standby_rule,
+            hold_target: HOLD_TARGET_FRACTION,
+            max_hold_s: MAX_RULE_HOLD_S,
+            standby_gap_factor: STANDBY_GAP_FACTOR,
+            next_standby_t: 0.0,
+        }
+    }
+
+    /// Rules re-tuned from counterfactual diagnosis: light holding (60%, at most 60 s) and standby
+    /// buses released into any gap over 1.2 target headways. No LLM involved.
+    pub fn tuned() -> Self {
+        Headway { hold_target: 0.6, max_hold_s: 60.0, standby_gap_factor: 1.2, ..Headway::new(true) }
     }
 
     fn reset(&mut self) {
@@ -149,7 +176,7 @@ impl Headway {
             .map(|(k, &i)| (i, (sim.buses[order[(k + 1) % order.len()]].pos - sim.buses[i].pos).rem_euclid(loop_m)))
             .max_by(|a, b| a.1.total_cmp(&b.1))
             .expect("at least two buses");
-        if sim.m_to_min(gap) * 60.0 < STANDBY_GAP_FACTOR * sim.target_headway_s() {
+        if sim.m_to_min(gap) * 60.0 < self.standby_gap_factor * sim.target_headway_s() {
             return false;
         }
         let follower_pos = sim.buses[follower].pos;
@@ -226,6 +253,7 @@ pub struct ActivePolicy {
     pub until_t: f64,
 }
 
+#[derive(Clone)]
 pub struct LlmAssisted {
     pub llm_enabled: bool,
     pub mode: LlmMode,
@@ -314,7 +342,7 @@ impl LlmAssisted {
         let telemetry = match self.mode {
             LlmMode::ActionsV1 | LlmMode::Placebo => sim.telemetry(&triggers),
             LlmMode::Actions => sim.telemetry_v2(&triggers, true, self.state_extra(sim)),
-            LlmMode::Policy => sim.telemetry_v2(&triggers, false, self.state_extra(sim)),
+            LlmMode::Policy | LlmMode::PolicyV2 => sim.telemetry_v2(&triggers, false, self.state_extra(sim)),
         };
         self.pending = Some(DispatchRequest { telemetry, requested_at_s: sim.t, triggers, context });
         self.in_flight = true;
@@ -330,7 +358,7 @@ impl LlmAssisted {
                 "short_turn_available": sim.t >= self.next_short_turn_t,
             },
         });
-        if self.mode == LlmMode::Policy {
+        if matches!(self.mode, LlmMode::Policy | LlmMode::PolicyV2) {
             extra["policy_now"] = json!({
                 "regime": self.policy.as_ref().map_or("normal (default)", |p| p.regime.as_str()),
                 "hold_target_pct": (target * 100.0).round(),

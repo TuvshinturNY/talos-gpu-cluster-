@@ -81,6 +81,10 @@ pub struct DispatchResult {
     pub raw: String,
     pub error: Option<String>,
     pub output_tokens: Option<u64>,
+    /// Ollama's own timing split: prompt tokens processed, and milliseconds spent reading vs writing.
+    pub prompt_tokens: Option<u64>,
+    pub prompt_ms: Option<u64>,
+    pub output_ms: Option<u64>,
 }
 
 /// What the schema for one request may allow, taken from the simulation at request time.
@@ -103,6 +107,7 @@ pub fn prompt_version(mode: LlmMode) -> &'static str {
         LlmMode::ActionsV1 => "actions-v1",
         LlmMode::Actions => "actions-v2",
         LlmMode::Policy => "policy-v1",
+        LlmMode::PolicyV2 => "policy-v2",
         LlmMode::Placebo => "placebo",
     }
 }
@@ -203,11 +208,32 @@ pub fn policy_schema(ctx: &RequestContext) -> Value {
     })
 }
 
+/// Policy-v2 schema: the same choices with short keys and no free text, so the answer is about
+/// 30 tokens instead of 54. `regime` comes first as a one-word classification step.
+pub fn policy_v2_schema(ctx: &RequestContext) -> Value {
+    let mut standby: Vec<&str> = vec!["NONE"];
+    if ctx.standby_available > 0 {
+        standby.extend(TERMINALS);
+    }
+    json!({
+        "type": "object",
+        "properties": {
+            "regime": {"type": "string", "enum": POLICY_REGIMES},
+            "hold": {"type": "integer", "enum": POLICY_HOLD_TARGETS},
+            "max": {"type": "integer", "enum": POLICY_MAX_HOLDS},
+            "standby": {"type": "string", "enum": standby},
+            "mins": {"type": "integer", "enum": POLICY_VALID_MIN}
+        },
+        "required": ["regime", "hold", "max", "standby", "mins"]
+    })
+}
+
 pub fn schema_for(ctx: &RequestContext) -> Value {
     match ctx.mode {
         LlmMode::ActionsV1 | LlmMode::Placebo => decision_schema(),
         LlmMode::Actions => actions_schema(ctx),
         LlmMode::Policy => policy_schema(ctx),
+        LlmMode::PolicyV2 => policy_v2_schema(ctx),
     }
 }
 
@@ -280,11 +306,34 @@ Waits over {freeze} minutes at this temperature are a health risk.
 Write a_why first, at most 15 words, then the settings.
 Answer with one line of compact JSON, no line breaks.";
 
+/// Guidance comes from counterfactual diagnosis (results/2026-12-15-policy-diagnosis): every policy
+/// option was played out for 15 simulated minutes from the states the LLM saw, scoring waiting at
+/// stops plus time riders spend on held buses.
+pub const SYSTEM_PROMPT_POLICY_V2: &str = "\
+You set the dispatch policy for a simulated bus route along Peace Avenue, Ulaanbaatar, at {temp} °C.
+
+A rule controller acts every second. At each stop it holds a bus until the bus ahead is at least `hold` percent \
+of the target headway away, but never longer than `max` seconds. Holding evens out waits at stops, but it delays \
+every rider on the held bus.
+
+Evidence from 280 simulated decisions (each option played out for 15 minutes, counting waiting at stops plus \
+time on held buses):
+- Light holding was best almost everywhere: hold 60 with max 60 was best in 239 of 280 cases, in jams and in \
+recovery alike. A hold of 90 and long holds (120-180 s) were the most costly choices.
+- Releasing a standby bus as soon as one is available was best in 120 of 121 cases, also during a jam. Release \
+it at the terminal where the largest gap starts.
+- Choose other settings only when the telemetry shows something these cases did not cover.
+
+regime: normal, jam or recovery, describing the current situation. mins: how long the settings stay in force.
+Waits over {freeze} minutes at this temperature are a health risk.
+Answer with one line of compact JSON, no line breaks.";
+
 pub fn system_prompt(settings: &Settings, mode: LlmMode) -> String {
     let template = match mode {
         LlmMode::ActionsV1 | LlmMode::Placebo => SYSTEM_PROMPT,
         LlmMode::Actions => SYSTEM_PROMPT_ACTIONS_V2,
         LlmMode::Policy => SYSTEM_PROMPT_POLICY,
+        LlmMode::PolicyV2 => SYSTEM_PROMPT_POLICY_V2,
     };
     template
         .replace("{temp}", &format!("{:.0}", settings.outside_temp_c))
@@ -344,10 +393,28 @@ pub fn parse_decision(content: &str, mode: LlmMode) -> Result<Decision, String> 
             };
             Ok(Decision { assessment: text("a_why"), actions: Vec::new(), policy: Some(policy) })
         }
+        LlmMode::PolicyV2 => {
+            let int = |key: &str| data[key].as_i64().ok_or_else(|| format!("missing {key}"));
+            let policy = Policy {
+                regime: data["regime"].as_str().ok_or("missing regime")?.to_string(),
+                hold_target_pct: int("hold")?,
+                max_hold_s: int("max")?,
+                standby: data["standby"].as_str().unwrap_or("NONE").to_string(),
+                valid_min: int("mins")?,
+            };
+            Ok(Decision { assessment: String::new(), actions: Vec::new(), policy: Some(policy) })
+        }
     }
 }
 
 // ------------------------------------------------------------------------------------- client
+
+struct Timing {
+    output_tokens: Option<u64>,
+    prompt_tokens: Option<u64>,
+    prompt_ms: Option<u64>,
+    output_ms: Option<u64>,
+}
 
 pub struct Dispatcher {
     settings: Arc<Settings>,
@@ -372,6 +439,7 @@ impl Dispatcher {
         // With keep_alive -1 it grew to about 12 GB on a 16 GB machine during a 120-run evaluation.
         let num_predict = match mode {
             LlmMode::Policy => 160,
+            LlmMode::PolicyV2 => 64,
             LlmMode::Actions => 220,
             _ => 512,
         };
@@ -415,22 +483,37 @@ impl Dispatcher {
                 .map_err(|e| format!("Ollama error: {e}"))?;
             let reply: Value = resp.json().await.map_err(|e| format!("invalid response: {e}"))?;
             let content = reply["message"]["content"].as_str().unwrap_or_default().to_string();
-            let tokens = reply["eval_count"].as_u64();
+            let timing = Timing {
+                output_tokens: reply["eval_count"].as_u64(),
+                prompt_tokens: reply["prompt_eval_count"].as_u64(),
+                prompt_ms: reply["prompt_eval_duration"].as_u64().map(|ns| ns / 1_000_000),
+                output_ms: reply["eval_duration"].as_u64().map(|ns| ns / 1_000_000),
+            };
             let decision = parse_decision(&content, mode)?;
-            Ok::<_, String>((decision, content, tokens))
+            Ok::<_, String>((decision, content, timing))
         }
         .await;
         let latency_ms = started.elapsed().as_millis() as u64;
         match result {
-            Ok((decision, raw, output_tokens)) => {
-                DispatchResult { decision: Some(decision), latency_ms, raw, error: None, output_tokens }
-            }
+            Ok((decision, raw, t)) => DispatchResult {
+                decision: Some(decision),
+                latency_ms,
+                raw,
+                error: None,
+                output_tokens: t.output_tokens,
+                prompt_tokens: t.prompt_tokens,
+                prompt_ms: t.prompt_ms,
+                output_ms: t.output_ms,
+            },
             Err(e) => DispatchResult {
                 decision: None,
                 latency_ms,
                 raw: String::new(),
                 error: Some(e.chars().take(300).collect()),
                 output_tokens: None,
+                prompt_tokens: None,
+                prompt_ms: None,
+                output_ms: None,
             },
         }
     }

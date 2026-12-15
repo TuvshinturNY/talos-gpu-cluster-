@@ -169,6 +169,7 @@ with no database.
 | `actions-v1` | issues per-bus actions with the original static schema and prompt (baseline v1) |
 | `actions` | issues per-bus actions with a schema built per request: only buses in service, required fields per action type, standby only while one is left, at most two actions |
 | `policy` (default) | sets the rule's hold target and maximum hold for a regime (normal / jam / recovery) with a validity window, and may release a standby bus; the rule keeps sole authority over holds |
+| `policy-v2` | same choices with a compact answer (no free text, about 30 tokens, ~0.9 s) and guidance from a 15-minute counterfactual diagnosis; that guidance turned out to be short-sighted, so it does worse than `policy` |
 | `placebo` | no LLM: random settings at the same moments, as an evaluation control |
 
 Compare them on equal terms with the lockstep evaluation. The simulation pauses while the model answers, every
@@ -176,11 +177,16 @@ mode sees the same seeds, and differences against mode B come with bootstrap 95%
 
 ```sh
 cargo run --release -- eval --seeds 20 --variants a,b,actions-v1,actions,policy,placebo --out results/my-run
+# rules re-tuned from diagnosis, and diagnosis of every policy decision against all 48 alternatives:
+cargo run --release -- eval --seeds 10 --variants b,b-tuned,policy --diagnose --out results/my-diagnosis
 ```
 
 Latest results ([2026-12-15](results/2026-12-15-v2-eval/README.md), 20 seeds): v2 raised the share of LLM actions
 that pass the safety check from 43% to 80% (per-bus) and 100% (policy), and halved latency to about 1 s. Policy mode
 is the best LLM mode and beats the random placebo in 16 of 20 seeds, **but no LLM mode beats the plain rules yet**.
+Decision diagnosis and policy-v2 ([2026-12-15](results/2026-12-15-policy-v2-eval/README.md)): the LLM's policy
+choices were worse than the defaults in 69% of decisions. Guidance learned from a 15-minute look-ahead made things
+worse over whole runs, so oracle labels for fine-tuning must score the full run.
 Earlier record: [baseline v1](results/2026-12-13-baseline-v1/README.md).
 
 ## Deploy
@@ -300,7 +306,7 @@ All settings are environment variables, set in the [ConfigMap](k8s/simulator-dep
 | `JAM_START_MIN` / `JAM_DURATION_MIN` / `JAM_SPEED_FACTOR` | `8` / `25` / `0.15` | eastbound Sapporo → 10th Khoroolol |
 | `FREEZE_RISK_WAIT_MIN` | `20` | illustrative long-wait threshold |
 | `LLM_ENABLED` | `true` | `false` runs mode C on rules only |
-| `LLM_MODE` | `policy` | `actions-v1`, `actions`, `policy` or `placebo` (see "LLM modes and evaluation") |
+| `LLM_MODE` | `policy` | `actions-v1`, `actions`, `policy`, `policy-v2` or `placebo` (see "LLM modes and evaluation") |
 | `OLLAMA_URL` | `http://ollama.ai.svc.cluster.local:11434` | |
 | `LLM_MODEL` / `EMBED_MODEL` | `qwen3:8b` / `nomic-embed-text` | |
 | `LLM_TIMEOUT_S` / `LLM_COOLDOWN_S` | `90` / `180` | timeout in real seconds, cooldown in simulated seconds |

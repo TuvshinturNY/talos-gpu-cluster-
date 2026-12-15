@@ -16,6 +16,8 @@ pub enum LlmMode {
     Actions,
     /// The LLM sets the rule controller's parameters and standby release, with a validity window.
     Policy,
+    /// Policy with a compact answer (no free text) and guidance taken from counterfactual diagnosis.
+    PolicyV2,
     /// Control arm for evaluation: random parameter changes at the same moments, no LLM.
     Placebo,
 }
@@ -25,7 +27,8 @@ impl LlmMode {
         match s.trim().to_ascii_lowercase().as_str() {
             "actions-v1" | "v1" => Some(LlmMode::ActionsV1),
             "actions" | "actions-v2" => Some(LlmMode::Actions),
-            "policy" => Some(LlmMode::Policy),
+            "policy" | "policy-v1" => Some(LlmMode::Policy),
+            "policy-v2" => Some(LlmMode::PolicyV2),
             "placebo" => Some(LlmMode::Placebo),
             _ => None,
         }
@@ -35,6 +38,7 @@ impl LlmMode {
             LlmMode::ActionsV1 => "actions-v1",
             LlmMode::Actions => "actions",
             LlmMode::Policy => "policy",
+            LlmMode::PolicyV2 => "policy-v2",
             LlmMode::Placebo => "placebo",
         }
     }

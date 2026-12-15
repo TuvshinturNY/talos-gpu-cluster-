@@ -129,6 +129,7 @@ pub struct Kpis {
     pub standby_dispatched: u64,
 }
 
+#[derive(Clone)]
 pub struct Simulation {
     pub settings: Arc<Settings>,
     pub corridor: Arc<Corridor>,
@@ -638,6 +639,16 @@ impl Simulation {
             "buses_in_route_order": buses,
             "worst_stops": stops.into_iter().take(5).map(|s| s.1).collect::<Vec<_>>(),
         })
+    }
+
+    /// Riders waiting at all stops right now.
+    pub fn waiting_now(&self) -> usize {
+        self.queues.iter().map(|q| q.len()).sum()
+    }
+
+    /// Riders on board buses that are currently being held at a stop.
+    pub fn riders_on_held_buses(&self) -> usize {
+        self.buses.iter().filter(|b| b.state == BusState::Hold).map(|b| b.load as usize).sum()
     }
 
     /// Name of the stop nearest to a loop position.

@@ -138,6 +138,9 @@ fn decision(actions: Vec<Action>) -> DispatchResult {
         raw: String::new(),
         error: None,
         output_tokens: None,
+        prompt_tokens: None,
+        prompt_ms: None,
+        output_ms: None,
     }
 }
 
@@ -195,6 +198,9 @@ fn llm_failure_falls_back_to_rules() {
         raw: String::new(),
         error: Some("timeout".into()),
         output_tokens: None,
+        prompt_tokens: None,
+        prompt_ms: None,
+        output_ms: None,
     };
     let entry = deliver(&mut sim, failed);
     assert!(entry.assessment.contains("rules"));
@@ -232,6 +238,9 @@ fn deliver_policy(sim: &mut Simulation, policy: Policy) -> ub_transit_sim::contr
         raw: String::new(),
         error: None,
         output_tokens: Some(30),
+        prompt_tokens: None,
+        prompt_ms: None,
+        output_ms: None,
     };
     let mut controller = std::mem::take(&mut sim.controller);
     let entry = match &mut controller {

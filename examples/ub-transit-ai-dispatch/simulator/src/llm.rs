@@ -520,10 +520,11 @@ impl Dispatcher {
                 .json(&body)
                 .send()
                 .await
-                .map_err(|e| format!("request failed: {e}"))?
+                // `without_url`: this text is served by /api/state and must not reveal internal addresses.
+                .map_err(|e| format!("request failed: {}", e.without_url()))?
                 .error_for_status()
-                .map_err(|e| format!("Ollama error: {e}"))?;
-            let reply: Value = resp.json().await.map_err(|e| format!("invalid response: {e}"))?;
+                .map_err(|e| format!("Ollama error: {}", e.without_url()))?;
+            let reply: Value = resp.json().await.map_err(|e| format!("invalid response: {}", e.without_url()))?;
             let content = reply["message"]["content"].as_str().unwrap_or_default().to_string();
             let timing = Timing {
                 output_tokens: reply["eval_count"].as_u64(),

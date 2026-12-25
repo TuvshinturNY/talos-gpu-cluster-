@@ -13,12 +13,14 @@ use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use axum::Router;
-use axum::extract::{Query, State};
-use axum::http::{StatusCode, header};
+use axum::extract::{Query, Request, State};
+use axum::http::{HeaderValue, StatusCode, header};
+use axum::middleware::{self, Next};
 use axum::response::{Html, IntoResponse, Json, Response};
 use axum::routing::{get, post};
 use serde::Deserialize;
 use serde_json::{Value, json};
+use tower_http::compression::CompressionLayer;
 
 use crate::config::Settings;
 use crate::controllers::DispatchRequest;
@@ -29,6 +31,10 @@ use crate::runner::Runner;
 const INDEX_HTML: &str = include_str!("../static/index.html");
 const LEAFLET_JS: &str = include_str!("../static/vendor/leaflet.js");
 const LEAFLET_CSS: &str = include_str!("../static/vendor/leaflet.css");
+/// The page needs its own inline script and styles, the API, and OpenStreetMap tiles. Nothing else.
+const CSP: &str = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; \
+     img-src 'self' data: https://tile.openstreetmap.org; connect-src 'self'; base-uri 'none'; form-action 'none'; \
+     frame-ancestors 'none'";
 const ALLOWED_SPEEDS: [f64; 5] = [0.0, 5.0, 10.0, 20.0, 40.0];
 const MAX_CATCH_UP_S: f64 = 120.0; // simulated seconds to replay at most after a stall
 
@@ -63,6 +69,26 @@ pub fn router(state: AppState) -> Router {
         .route("/static/vendor/leaflet.js", get(|| async { asset("text/javascript; charset=utf-8", LEAFLET_JS) }))
         .route("/static/vendor/leaflet.css", get(|| async { asset("text/css; charset=utf-8", LEAFLET_CSS) }))
         .with_state(state)
+        .layer(middleware::from_fn(common_headers))
+        .layer(CompressionLayer::new())
+}
+
+/// Security headers on every response, and a default cache policy where the handler set none.
+async fn common_headers(request: Request, next: Next) -> Response {
+    let cacheable = matches!(request.uri().path(), "/" | "/api/state" | "/api/corridor");
+    let mut response = next.run(request).await;
+    let ok = response.status() == StatusCode::OK;
+    let h = response.headers_mut();
+    h.insert(header::CONTENT_SECURITY_POLICY, HeaderValue::from_static(CSP));
+    h.insert(header::X_CONTENT_TYPE_OPTIONS, HeaderValue::from_static("nosniff"));
+    // Not `no-referrer`: OpenStreetMap's tile policy asks browsers to send one.
+    h.insert(header::REFERRER_POLICY, HeaderValue::from_static("strict-origin-when-cross-origin"));
+    h.insert("permissions-policy", HeaderValue::from_static("camera=(), geolocation=(), microphone=()"));
+    // Browsers always revalidate; a shared cache (CDN) may reuse an answer for one second, so many
+    // viewers cost the origin about as much as one.
+    let default = if cacheable && ok { "public, max-age=0, s-maxage=1" } else { "no-store" };
+    h.entry(header::CACHE_CONTROL).or_insert(HeaderValue::from_static(default));
+    response
 }
 
 async fn corridor(State(s): State<AppState>) -> Json<Value> {

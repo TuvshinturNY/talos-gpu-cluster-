@@ -1,0 +1,19 @@
+# Read-only dashboard on the internet through a Cloudflare Tunnel. Read PUBLIC.md first.
+#   kubectl apply -k examples/ub-transit-ai-dispatch/overlays/public/
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+namespace: ub-transit-demo
+
+resources:
+  - ../external-ollama      # Ollama inside the cluster instead? Use ../../k8s
+  - cloudflared.yaml
+
+patches:
+  - target:
+      kind: ConfigMap
+      name: ub-transit-config
+    patch: |-
+      - op: replace
+        path: /data/ALLOW_CONTROLS
+        value: "false"      # the server refuses restart, jam and speed requests

@@ -197,10 +197,10 @@ impl KnowledgeStore {
             .json(&body)
             .send()
             .await
-            .map_err(|e| format!("embed request failed: {e}"))?
+            .map_err(|e| format!("embed request failed: {}", e.without_url()))?
             .error_for_status()
-            .map_err(|e| format!("embed error: {e}"))?;
-        let v: Value = resp.json().await.map_err(|e| format!("embed response: {e}"))?;
+            .map_err(|e| format!("embed error: {}", e.without_url()))?;
+        let v: Value = resp.json().await.map_err(|e| format!("embed response: {}", e.without_url()))?;
         serde_json::from_value(v["embeddings"].clone()).map_err(|e| format!("embed response: {e}"))
     }
 

@@ -321,7 +321,7 @@ All settings are environment variables, set in the [ConfigMap](k8s/simulator-dep
   simulator, distroless image with no shell.
 * The database password exists only in your local `postgres.env` and the generated Secret.
 * The dashboard exposes synthetic data only. Its two buttons can restart the run and start a jam; set
-  `ALLOW_CONTROLS=false` for a read-only display. Ollama is never exposed through this demo.
+  `ALLOW_CONTROLS=false` for a read-only display. To publish it, follow [PUBLIC.md](PUBLIC.md); don't forward the node port. Ollama is never exposed through this demo.
 * Flannel, Talos's default CNI, does not enforce NetworkPolicy, so the database is isolated by namespace and
   credentials, not by network policy.
 
@@ -342,10 +342,12 @@ simulator/
   static/index.html   dashboard, English and Mongolian (no build step; embedded in the binary)
   static/vendor/      Leaflet 1.9.4 and its license
   tests/behaviour.rs  behavioural tests (bunching, rule benefit, validation, fallback)
+  tests/public_api.rs what visitors can see and do on a read-only dashboard
   Dockerfile          rust:1-slim build → distroless/cc runtime
 finetune/             LoRA fine-tuning of Qwen3-1.7B on judge labels
 results/              dated evaluation results
 DATA.md               where each input comes from (what is real, what is synthetic)
 k8s/                  namespace, postgres-pgvector, simulator, kustomization (base)
 overlays/external-ollama/  use an Ollama outside the cluster (hybrid mode)
+overlays/public/      read-only dashboard through a Cloudflare Tunnel (see PUBLIC.md)
 ```

@@ -216,6 +216,7 @@
   </section>
 
   <footer>
+    <p id="model-note"></p>
     <p data-i18n="footer1"></p>
     <p data-i18n="footer2"></p>
   </footer>
@@ -293,6 +294,7 @@ const I18N = {
     thBunch: "Buses bunched", thCv: "Spacing unevenness (CV)", thDeliv: "Riders delivered", thSvc: "Buses in service",
     thHold: "Holds", thSkip: "Stops skipped", thTurn: "Turn-backs", thStandby: "Standby buses used",
     cvNote: "CV: how uneven the gaps between buses are. 0 means perfectly even; above 1 means buses travel in groups.",
+    modelNote: "This live demo runs {m}. The fine-tuned model in the project's results is a different model.",
     footer1: "Stops and road: OpenStreetMap (ODbL), route via OSRM. Passenger numbers, the jam and the 20-minute line are illustrative, not data from Ulaanbaatar's bus operator.",
     footer2: "Map © OpenStreetMap contributors. Open source: talos-gpu-cluster, examples/ub-transit-ai-dispatch.",
   },
@@ -363,6 +365,7 @@ const I18N = {
     thBunch: "Бөөгнөрсөн автобус", thCv: "Зайн жигд бус байдал (CV)", thDeliv: "Хүргэсэн зорчигч", thSvc: "Үйлчилгээнд буй автобус",
     thHold: "Хүлээлгэсэн", thSkip: "Алгассан буудал", thTurn: "Эргэж буцсан", thStandby: "Ашигласан нөөц автобус",
     cvNote: "CV: автобус хоорондын зай хэр жигд бус байгааг харуулна. 0 бол төгс жигд; 1-ээс дээш бол автобусууд бөөнөөрөө явж байна.",
+    modelNote: "Энэ шууд үзүүлэнд {m} загвар ажиллаж байна. Төслийн үр дүнд дурдсан нэмэлт сургалттай загвар нь өөр загвар.",
     footer1: "Буудал ба зам: OpenStreetMap (ODbL), маршрутыг OSRM-ээр гаргасан. Зорчигчийн тоо, түгжрэл болон 20 минутын шугам нь жишээ бөгөөд Улаанбаатарын автобусны байгууллагын өгөгдөл биш.",
     footer2: "Газрын зураг © OpenStreetMap contributors. Нээлттэй эх: talos-gpu-cluster, examples/ub-transit-ai-dispatch.",
   },
@@ -738,12 +741,18 @@ function renderDetails(s) {
 // ----------------------------------------------------------------------------- wiring
 function renderAll() {
   if (!last) return;
+  const tuned = last.llm.model.startsWith("dispatch-ft");
+  document.getElementById("model-note").textContent = tuned ? "" : t("modelNote", { m: last.llm.model });
   renderStatus(last); renderVerdict(last); renderRank(last); renderTabs(last);
   renderMap(last); renderChart(last); renderFeed(last); renderDetails(last);
 }
+let polling = false;
 async function poll() {
+  if (polling) return; // never stack requests on a slow connection
+  polling = true;
   try { last = await (await fetch("api/state")).json(); renderAll(); }
   catch { document.getElementById("status").textContent = lang === "mn" ? "Холболт тасарсан, дахин оролдож байна…" : "Connection lost, retrying…"; }
+  finally { polling = false; }
 }
 const post = (url) => fetch(url, { method: "POST" }).then(poll);
 document.addEventListener("click", (ev) => {
@@ -762,7 +771,8 @@ document.getElementById("btn-reset").onclick = () => { for (const mk of busMarke
   corridor = await (await fetch("api/corridor")).json();
   if (window.L) initMap(); else document.getElementById("tilenote").hidden = false;
   await poll();
-  setInterval(poll, 1000);
+  setInterval(() => { if (!document.hidden) poll(); }, 1000); // no traffic from background tabs
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
 })();
 </script>
 </body>

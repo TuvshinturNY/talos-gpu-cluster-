@@ -45,7 +45,51 @@ def value(metrics, token):
         return f"{test[NAMES[a[0]]]['latency']['p50_ms'] / test[NAMES[a[1]]]['latency']['p50_ms']:.1f}"
     if kind == "pct":
         return f"{100 * test[NAMES[a[0]]]['agreement'][a[1]]:.0f}%"
+    if kind == "table":
+        return table(metrics, *a)
+    if kind == "route":
+        return route_strip()
     raise ValueError(token)
+
+
+def table(metrics, set_, kind):
+    """Rows of the results table: each method against the rules, or the fine-tuned model against each method."""
+    order = ["ft", "base17", "base4b", "tuned", "constant", "judge"] if kind == "rules" else [
+        "base17", "base4b", "tuned", "constant", "judge"]
+    label = {"ft": "Fine-tuned 1.7B", "base17": "Untouched 1.7B", "base4b": "Untouched 4B", "tuned": "Re-tuned rules",
+             "constant": "Constant answer", "judge": "Judge (offline)"}
+    rows = []
+    for k in order:
+        cells = []
+        for metric in DEC:
+            if kind == "rules":
+                m, dec = metrics[set_]["methods"][NAMES[k]]["vs_rules"][DEC[metric][0]], DEC[metric][1]
+            else:
+                m, dec = lookup(metrics, set_, "ft", k, metric)
+            d, lo, hi = (fig.signed(v, dec) for v in m["diff_ci"])
+            cells.append(f"<td><b>{d}</b> [{lo}, {hi}]<br>{'\u2013'.join(map(str, m['win_tie_loss']))}</td>")
+        rows.append(f"<tr{' class=\"us\"' if k == 'ft' else ''}><th scope=\"row\">{label[k]}</th>{''.join(cells)}</tr>")
+    return "\n".join(rows)
+
+
+def route_strip():
+    """The real road and stops from the simulator source, drawn to scale. Stops are placed by percentage."""
+    src = HERE.parent / "simulator" / "src"
+    num = r"(-?\d+\.\d+)"
+    road = [(float(a), float(b)) for a, b in re.findall(rf"\({num},\s*{num}\)", (src / "route.rs").read_text(encoding="utf-8"))]
+    stops = [(n, float(a), float(b)) for n, a, b in re.findall(
+        rf'stop\("[A-Z0-9_]+",\s*"([^"]+)",\s*"[^"]+",\s*{num},\s*{num}', (src / "corridor.rs").read_text(encoding="utf-8"))]
+    assert len(road) > 200 and len(stops) == 8, (len(road), len(stops))
+    west, east = min(p[1] for p in road), max(p[1] for p in road)
+    south, north = min(p[0] for p in road), max(p[0] for p in road)
+    k = 1000 / (east - west)
+    shrink = 0.6704  # cos(latitude): one degree north is longer than one degree east
+    x, y = lambda lon: (lon - west) * k, lambda lat: (north - lat) * k / shrink
+    h = y(south)
+    line = " ".join(f"{x(b):.1f},{y(a):.1f}" for a, b in road)
+    marks = "".join(f'<li style="left:{x(b) / 10:.2f}%;top:{100 * y(a) / h:.1f}%"><span>{n}</span></li>' for n, a, b in stops)
+    return (f'<div class="route" style="aspect-ratio:1000/{h:.1f}"><svg viewBox="0 0 1000 {h:.1f}" preserveAspectRatio="none" '
+            f'aria-hidden="true"><polyline points="{line}" vector-effect="non-scaling-stroke"/></svg><ol>{marks}</ol></div>')
 
 
 def render(metrics, text):
@@ -60,10 +104,20 @@ def outputs(metrics):
     fig.hero(metrics["confirmation"], copy["confirm_headline"], "confirmation-chart.svg", "further unseen synthetic days",
              copy["confirm_closing"])
     fig.pipeline([(b["title"], b["sub"], b["lines"], fig.BLUE if b.get("accent") else fig.GRAY) for b in copy["boxes"]])
+    data = {"test": metrics["test"], "confirmation": metrics["confirmation"]}
+    fig.narrow(data["test"], "site/hero-narrow.svg", copy["headline"])
+    fig.narrow(data["confirmation"], "site/confirmation-narrow.svg", copy["confirm_headline"])
+    fig.preview(copy["preview"], "site/preview.svg")
+    for name in ("hero-chart.svg", "confirmation-chart.svg"):
+        (HERE / "site" / name).write_bytes((HERE / name).read_bytes())
+    page = re.sub(r"\d+\u2013\d+\u2013\d+", r'<span class="nb">\g<0></span>', t("page.html"))  # keep 18-0-2 on one line
+    (HERE / "site" / "index.html").write_text(page, encoding="utf-8", newline="\n")
+    site = [f"site/{n}" for n in ("index.html", "hero-chart.svg", "confirmation-chart.svg", "hero-narrow.svg",
+                                  "confirmation-narrow.svg", "preview.svg")]
     texts = sorted(p.name for p in (HERE / "templates").glob("*.md"))
     for name in texts:
         (HERE / name).write_text(t(name), encoding="utf-8", newline="\n")
-    return ["hero-chart.svg", "confirmation-chart.svg", "pipeline.svg", *texts]
+    return ["hero-chart.svg", "confirmation-chart.svg", "pipeline.svg", *texts, *site]
 
 
 if __name__ == "__main__":

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.</title>
+<meta name="description" content="A simulated stress test of a fine-tuned Qwen3-1.7B dispatching buses in Ulaanbaatar, compared with hand-written rules. Every result, including the bad ones.">
+<link rel="canonical" href="https://tuvshinturny.github.io/talos-gpu-cluster-/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://tuvshinturny.github.io/talos-gpu-cluster-/">
+<meta property="og:title" content="I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.">
+<meta property="og:description" content="A simulated stress test on one desktop GPU, with every result shown, including the bad ones.">
+<meta property="og:image" content="https://tuvshinturny.github.io/talos-gpu-cluster-/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules. Simulated stress test.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='5' width='24' height='20' rx='4' fill='%23257de0'/%3E%3Crect x='7' y='9' width='18' height='7' fill='%23fff'/%3E%3Ccircle cx='10' cy='26' r='3' fill='%2312212e'/%3E%3Ccircle cx='22' cy='26' r='3' fill='%2312212e'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light; --frost: #e9eff3; --ink: #12212e; --soft: #3d5162; --line: #b9c7d1; --bus: #1f6fcb;
+          --sign: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+          --body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 1.0625rem/1.6 var(--body); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .text { max-width: 66ch; }
+  h1, h2, h3 { font-family: var(--sign); line-height: 1.12; text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2.3rem, 6.4vw, 4.4rem); font-weight: 700; letter-spacing: -.01em; max-width: 17ch; }
+  h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); font-weight: 600; margin-bottom: 14px; }
+  h3 { font-size: 1.3rem; font-weight: 600; margin-bottom: 8px; }
+  p { margin: 0 0 1em; }
+  a { color: var(--bus); text-underline-offset: 3px; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--bus); outline-offset: 3px; }
+  header { background: var(--frost); padding: 28px 0 40px; }
+  .sim { font-weight: 600; margin: 0 0 44px; }
+  .lead { font-size: 1.22rem; line-height: 1.5; max-width: 58ch; margin: 22px 0 0; }
+
+  .route { position: relative; margin: 84px 9% 62px 3%; }
+  .route svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .route polyline { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+  .route ol { list-style: none; margin: 0; padding: 0; }
+  .route li { position: absolute; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%;
+              background: #fff; border: 4px solid var(--bus); }
+  .route span { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap;
+                font: 600 .95rem/1 var(--sign); }
+  .route li:nth-child(even) span { bottom: auto; top: 18px; }
+  .route li:first-child span { left: -4px; transform: none; }
+  .route + p { font-size: .95rem; color: var(--soft); margin: 0; }
+
+  main section { padding: 60px 0 0; }
+  .verdicts { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .verdicts li { display: grid; grid-template-columns: 1.25fr .9fr 1.35fr; gap: 6px 28px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .verdicts b { font: 600 1.4rem/1.2 var(--sign); }
+  .verdicts li > span:last-child { font-variant-numeric: tabular-nums; color: var(--soft); }
+  .nb { white-space: nowrap; }
+  figure { margin: 26px 0 0; }
+  figure a { display: block; width: min(1400px, 100vw - 64px); margin-left: 50%; transform: translateX(-50%); }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+  figcaption { font-size: .95rem; color: var(--soft); margin-top: 10px; max-width: 80ch; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; list-style: none; margin: 24px 0 0; padding: 0; counter-reset: s; }
+  .steps li { border-top: 5px solid var(--ink); padding-top: 14px; }
+  .steps li:last-child { border-color: var(--bus); }
+  .plain { padding-left: 1.15em; margin: 0; }
+  .plain li { margin-bottom: .7em; }
+  details { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  summary { cursor: pointer; font: 600 1.15rem/1.4 var(--sign); }
+  .scroll { overflow-x: auto; margin: 14px 0 8px; }
+  table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); }
+  thead th { border-bottom: 2px solid var(--ink); }
+  tbody th { font-weight: 600; }
+  .us th { color: var(--bus); }
+  footer { margin-top: 72px; background: var(--frost); padding: 34px 0 44px; }
+  footer p { max-width: 80ch; }
+  @media (max-width: 900px) {
+    figure a { width: auto; max-width: 520px; margin-left: 0; transform: none; }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 18px; }
+    .sim { margin-bottom: 30px; }
+    .route { margin: 56px 4% 44px 2%; }
+    .route li { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-width: 3px; }
+    .route li:not(:first-child):not(:last-child) span { display: none; }
+    .route li:last-child span { left: auto; right: -4px; transform: none; }
+    main section { padding-top: 46px; }
+    .verdicts li, .steps { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="sim">Simulated stress test. Synthetic traffic and passengers, not live Ulaanbaatar data.</p>
+    <h1>I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.</h1>
+    <p class="lead">In winter, buses that bunch together leave people waiting in the cold. I tested whether a small language model on my own desktop GPU could keep them apart better than a few hand-written rules.</p>
+    {{route}}
+    <p>The simulated line follows the real road: 11.7 km along Moscow Street and Peace Avenue. Everything that happens on it is synthetic.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>What happened</h2>
+    <ul class="verdicts">
+      <li><span>Against the same model before fine-tuning</span><b>Clearly better</b><span>{{ci:test:ft:base17:lost}} passenger-minutes lost, {{wtl:test:ft:base17:lost}}</span></li>
+      <li><span>Against simple rules, 20 unseen days</span><b>Too close to call</b><span>{{ci:test:ft:rules:lost}} passenger-minutes lost, {{wtl:test:ft:rules:lost}}<br>{{ci:test:ft:rules:peak}} min peak wait, {{wtl:test:ft:rules:peak}}</span></li>
+      <li><span>Peak wait against the rules, 40 more days</span><b>Worse</b><span>{{ci:confirmation:ft:rules:peak}} min, {{wtl:confirmation:ft:rules:peak}}</span></li>
+    </ul>
+    <p class="text" style="margin-top:16px">Each result is a difference with its 95% confidence interval, then simulated days won–tied–lost. Below zero is better. Passenger-minutes lost adds up all time spent waiting at stops or sitting on held buses.</p>
+  </section>
+
+  <section>
+    <h2>The main test: 20 days the model had never seen</h2>
+    <p class="text">The rules are the line at zero. The fine-tuned model sits close to it, ahead of both untouched models. Rules with re-tuned settings, using no AI at all, could not be told apart from it.</p>
+    <figure>
+      <a href="hero-chart.svg"><picture><source media="(max-width: 900px)" srcset="hero-narrow.svg"><img src="hero-chart.svg" width="1680" height="832" alt="Differences from the rules on 20 test days for the judge, the fine-tuned model, two untouched models, re-tuned rules and a constant answer. All values are in the tables below."></picture></a>
+      <figcaption>If a line crosses zero, the test cannot tell that method apart from the rules. The judge is an offline search, not something you could run live.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The check that spoiled the good news</h2>
+    <p class="text">I ran the same frozen model once more on 40 further days. Total passenger time was again too close to call, but peak wait, mean wait and riders delivered were all worse than the rules.</p>
+    <figure>
+      <a href="confirmation-chart.svg"><picture><source media="(max-width: 900px)" srcset="confirmation-narrow.svg"><img src="confirmation-chart.svg" width="1680" height="832" loading="lazy" alt="The same comparison on 40 confirmation days. The fine-tuned model has worse peak waits than the rules. All values are in the tables below."></picture></a>
+      <figcaption>The plan, including this check, was written down before any test run.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><h3>Rules set the bar</h3><p>Hold a bus until the one ahead is far enough away. Send a spare bus into a very large gap. No AI needed.</p></li>
+      <li><h3>A judge finds good answers</h3><p>At each decision it plays up to 144 options to the end of the simulated day and keeps the best. Far too heavy for live use, but a good teacher. It beat the rules on passenger-minutes lost: {{ci:test:judge:rules:lost}}, {{wtl:test:judge:rules:lost}}.</p></li>
+      <li><h3>A small model learns them</h3><p>Qwen3-1.7B, fine-tuned on one 8 GB GPU, may only answer with options that are valid at that moment. It takes {{ms:ft}} ms per decision, against {{ms:base17}} ms before fine-tuning.</p></li>
+    </ol>
+  </section>
+
+  <section class="text">
+    <h2>What I take from it</h2>
+    <ul class="plain">
+      <li><b>Build a strong baseline first.</b> Next to the untouched model, this looks like a win. Next to simple rules, it doesn’t.</li>
+      <li><b>Rare decisions matter most.</b> An earlier version sent out far fewer spare buses than the judge, and lost clearly to the rules. Training only on those decisions closed most of that gap.</li>
+      <li><b>Learning the answer format saves time.</b> The untouched model keeps fighting the required format, which makes it slower.</li>
+    </ul>
+  </section>
+
+  <section class="text">
+    <h2>What this does not show</h2>
+    <ul class="plain">
+      <li>Nothing here says how real buses in Ulaanbaatar would behave. No live or recorded city data was used.</li>
+      <li>“Too close to call” does not mean equal. A real gain or a real loss is still possible.</li>
+      <li>The model sends out about two spare buses per run and the rules about one, so part of its result is simply more buses.</li>
+      <li>This is one training run on one computer.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>All results</h2>
+    <p class="text">Difference [95% confidence interval], then days won–tied–lost. For riders delivered, above zero is better; for the rest, below zero.</p>
+    <details open><summary>Main test, 20 days (seeds 201–220)</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Main test tables">
+        <table><caption>Each method against the rules</caption><thead><tr><th scope="col">Method</th><th scope="col">Passenger-min lost</th><th scope="col">Peak wait (min)</th><th scope="col">Mean wait (min)</th><th scope="col">Riders delivered</th></tr></thead><tbody>
+{{table:test:rules}}
+        </tbody></table>
+        <br>
+        <table><caption>The fine-tuned model against each other method</caption><thead><tr><th scope="col">Compared with</th><th scope="col">Passenger-min lost</th><th scope="col">Peak wait (min)</th><th scope="col">Mean wait (min)</th><th scope="col">Riders delivered</th></tr></thead><tbody>
+{{table:test:focus}}
+        </tbody></table>
+      </div>
+    </details>
+    <details><summary>Confirmation, 40 days (seeds 221–260)</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Confirmation tables">
+        <table><caption>Each method against the rules</caption><thead><tr><th scope="col">Method</th><th scope="col">Passenger-min lost</th><th scope="col">Peak wait (min)</th><th scope="col">Mean wait (min)</th><th scope="col">Riders delivered</th></tr></thead><tbody>
+{{table:confirmation:rules}}
+        </tbody></table>
+        <br>
+        <table><caption>The fine-tuned model against each other method</caption><thead><tr><th scope="col">Compared with</th><th scope="col">Passenger-min lost</th><th scope="col">Peak wait (min)</th><th scope="col">Mean wait (min)</th><th scope="col">Riders delivered</th></tr></thead><tbody>
+{{table:confirmation:focus}}
+        </tbody></table>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <h2>Check it yourself</h2>
+    <p>The code, raw results and exact versions are open source under Apache 2.0:
+      <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/tree/main/examples/ub-transit-ai-dispatch">the project</a>,
+      <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/blob/main/examples/ub-transit-ai-dispatch/poster/REPRODUCE.md">how to reproduce it</a>,
+      <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/blob/main/examples/ub-transit-ai-dispatch/results/2026-12-25-finetune/PROTOCOL.md">the test plan</a> and
+      <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/blob/main/examples/ub-transit-ai-dispatch/DATA.md">where each input comes from</a>.</p>
+    <p>Road and stops © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), route computed with OSRM.</p>
+  </div>
+</footer>
+</body>
+</html>

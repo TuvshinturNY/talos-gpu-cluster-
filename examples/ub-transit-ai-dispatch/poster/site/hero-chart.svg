@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 832" width="1680" height="832" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img"><title>A fine-tuned 1.7B model beats the untouched models, but not simple rules</title><desc>Difference from the rules with 95% confidence intervals. Simulated stress test.</desc>
+<rect width="1680" height="832" fill="#ffffff"/>
+<text x="40.0" y="52.0" font-size="30" fill="#191919" text-anchor="start" font-weight="600">A fine-tuned 1.7B model beats the untouched models, but not simple rules</text>
+<text x="40.0" y="86.0" font-size="18" fill="#5c5c5c" text-anchor="start" font-weight="400">Simulated stress test, not live Ulaanbaatar data. Difference from hand-written rules on 20 unseen synthetic days (seeds 201–220).</text>
+<text x="40.0" y="255.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Judge</text>
+<text x="40.0" y="275.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">offline search, not live</text>
+<line x1="40.0" y1="296.0" x2="1640.0" y2="296.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="40.0" y="333.0" font-size="17" fill="#191919" text-anchor="start" font-weight="600">Fine-tuned Qwen3-1.7B</text>
+<text x="40.0" y="353.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">this work</text>
+<line x1="40.0" y1="374.0" x2="1640.0" y2="374.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="40.0" y="411.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Untouched Qwen3-1.7B</text>
+<text x="40.0" y="431.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">same size and format</text>
+<line x1="40.0" y1="452.0" x2="1640.0" y2="452.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="40.0" y="489.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Untouched Qwen3-4B</text>
+<text x="40.0" y="509.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">4-bit</text>
+<line x1="40.0" y1="530.0" x2="1640.0" y2="530.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="40.0" y="567.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Re-tuned rules</text>
+<text x="40.0" y="587.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">control, no model</text>
+<line x1="40.0" y1="608.0" x2="1640.0" y2="608.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="40.0" y="645.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Constant answer</text>
+<text x="40.0" y="665.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">control, no model</text>
+<text x="250.0" y="142.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Passenger-minutes lost</text>
+<text x="250.0" y="163.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">primary measure</text>
+<text x="250.0" y="186.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">← better than rules</text>
+<text x="518.0" y="186.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">W–T–L</text>
+<line x1="262.6" y1="218.0" x2="262.6" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="262.6" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">−500</text>
+<line x1="382.5" y1="218.0" x2="382.5" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="382.5" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">+500</text>
+<line x1="442.4" y1="218.0" x2="442.4" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="442.4" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">+1,000</text>
+<line x1="322.5" y1="212.0" x2="322.5" y2="692.0" stroke="#191919" stroke-width="1.5" />
+<text x="322.5" y="724.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">rules</text>
+<g><title>−370 [−481, −259], wins 19, ties 0, losses 1</title>
+<line x1="264.8" y1="265.0" x2="291.4" y2="265.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="278.2" cy="265.0" r="6.5" fill="#ffffff" stroke="#8a8a8a" stroke-width="3"/></g>
+<text x="278.2" y="251.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">−370</text>
+<text x="518.0" y="270.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">19–0–1</text>
+<g><title>−121 [−316, +89], wins 13, ties 0, losses 7</title>
+<line x1="284.6" y1="343.0" x2="333.1" y2="343.0" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="308.0" cy="343.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="308.0" y="329.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="600">−121</text>
+<text x="518.0" y="348.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">13–0–7</text>
+<g><title>+484 [+166, +890], wins 0, ties 7, losses 13</title>
+<line x1="342.4" y1="421.0" x2="429.2" y2="421.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="380.5" cy="421.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="380.5" y="407.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+484</text>
+<text x="518.0" y="426.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">0–7–13</text>
+<g><title>+305 [+40, +605], wins 8, ties 0, losses 12</title>
+<line x1="327.3" y1="499.0" x2="395.1" y2="499.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="359.1" cy="499.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="359.1" y="485.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+305</text>
+<text x="518.0" y="504.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">8–0–12</text>
+<g><title>−225 [−373, −80], wins 17, ties 0, losses 3</title>
+<line x1="277.8" y1="577.0" x2="312.9" y2="577.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="295.6" cy="577.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="295.6" y="563.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">−225</text>
+<text x="518.0" y="582.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">17–0–3</text>
+<g><title>+291 [+79, +539], wins 9, ties 0, losses 11</title>
+<line x1="331.9" y1="655.0" x2="387.1" y2="655.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="357.4" cy="655.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="357.4" y="641.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+291</text>
+<text x="518.0" y="660.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">9–0–11</text>
+<text x="540.0" y="142.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Peak wait</text>
+<text x="540.0" y="163.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">minutes</text>
+<text x="540.0" y="186.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">← better than rules</text>
+<text x="808.0" y="186.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">W–T–L</text>
+<line x1="548.8" y1="218.0" x2="548.8" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="548.8" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">−2</text>
+<line x1="678.3" y1="218.0" x2="678.3" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="678.3" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">+2</text>
+<line x1="613.5" y1="212.0" x2="613.5" y2="692.0" stroke="#191919" stroke-width="1.5" />
+<text x="613.5" y="724.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">rules</text>
+<g><title>−0.8 [−1.8, +0.2], wins 9, ties 8, losses 3</title>
+<line x1="554.8" y1="265.0" x2="621.1" y2="265.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="588.1" cy="265.0" r="6.5" fill="#ffffff" stroke="#8a8a8a" stroke-width="3"/></g>
+<text x="588.1" y="251.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">−0.8</text>
+<text x="808.0" y="270.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">9–8–3</text>
+<g><title>0.0 [−1.2, +1.2], wins 8, ties 4, losses 8</title>
+<line x1="574.9" y1="343.0" x2="653.7" y2="343.0" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="614.3" cy="343.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="614.3" y="329.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="600">0.0</text>
+<text x="808.0" y="348.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">8–4–8</text>
+<g><title>+1.6 [+0.4, +3.3], wins 0, ties 13, losses 7</title>
+<line x1="625.8" y1="421.0" x2="719.2" y2="421.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="666.1" cy="421.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="666.1" y="407.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+1.6</text>
+<text x="808.0" y="426.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">0–13–7</text>
+<g><title>+1.5 [+0.3, +2.9], wins 3, ties 7, losses 10</title>
+<line x1="623.6" y1="499.0" x2="706.4" y2="499.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="660.9" cy="499.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="660.9" y="485.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+1.5</text>
+<text x="808.0" y="504.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">3–7–10</text>
+<g><title>0.0 [−0.8, +0.8], wins 8, ties 4, losses 8</title>
+<line x1="588.3" y1="577.0" x2="639.8" y2="577.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="614.5" cy="577.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="614.5" y="563.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">0.0</text>
+<text x="808.0" y="582.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">8–4–8</text>
+<g><title>+2.0 [+1.1, +3.0], wins 1, ties 4, losses 15</title>
+<line x1="648.8" y1="655.0" x2="711.1" y2="655.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="677.5" cy="655.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="677.5" y="641.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+2.0</text>
+<text x="808.0" y="660.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">1–4–15</text>
+<text x="830.0" y="142.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Mean wait</text>
+<text x="830.0" y="163.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">minutes</text>
+<text x="830.0" y="186.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">← better than rules</text>
+<text x="1098.0" y="186.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">W–T–L</text>
+<line x1="927.7" y1="218.0" x2="927.7" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="927.7" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">+0.2</text>
+<line x1="981.9" y1="218.0" x2="981.9" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="981.9" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">+0.4</text>
+<line x1="873.5" y1="212.0" x2="873.5" y2="692.0" stroke="#191919" stroke-width="1.5" />
+<text x="873.5" y="724.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">rules</text>
+<g><title>−0.04 [−0.11, +0.04], wins 14, ties 0, losses 6</title>
+<line x1="844.8" y1="265.0" x2="883.5" y2="265.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="863.1" cy="265.0" r="6.5" fill="#ffffff" stroke="#8a8a8a" stroke-width="3"/></g>
+<text x="863.1" y="251.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">−0.04</text>
+<text x="1098.0" y="270.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">14–0–6</text>
+<g><title>+0.09 [−0.02, +0.21], wins 9, ties 0, losses 11</title>
+<line x1="868.3" y1="343.0" x2="930.4" y2="343.0" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="897.9" cy="343.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="897.9" y="329.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="600">+0.09</text>
+<text x="1098.0" y="348.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">9–0–11</text>
+<g><title>+0.18 [+0.07, +0.31], wins 1, ties 7, losses 12</title>
+<line x1="891.3" y1="421.0" x2="958.0" y2="421.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="921.8" cy="421.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="921.8" y="407.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+0.18</text>
+<text x="1098.0" y="426.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">1–7–12</text>
+<g><title>+0.10 [0.00, +0.22], wins 10, ties 0, losses 10</title>
+<line x1="873.2" y1="499.0" x2="932.8" y2="499.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="900.8" cy="499.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="900.8" y="485.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+0.10</text>
+<text x="1098.0" y="504.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">10–0–10</text>
+<g><title>+0.14 [+0.06, +0.23], wins 3, ties 0, losses 17</title>
+<line x1="889.6" y1="577.0" x2="934.9" y2="577.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="910.6" cy="577.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="910.6" y="563.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+0.14</text>
+<text x="1098.0" y="582.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">3–0–17</text>
+<g><title>+0.34 [+0.21, +0.50], wins 0, ties 0, losses 20</title>
+<line x1="929.2" y1="655.0" x2="1009.2" y2="655.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="966.4" cy="655.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="966.4" y="641.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+0.34</text>
+<text x="1098.0" y="660.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">0–0–20</text>
+<text x="1120.0" y="142.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Riders delivered</text>
+<text x="1120.0" y="163.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">riders per run</text>
+<text x="1120.0" y="186.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">better than rules →</text>
+<text x="1388.0" y="186.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">W–T–L</text>
+<line x1="1120.6" y1="218.0" x2="1120.6" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="1120.6" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">−40</text>
+<line x1="1174.3" y1="218.0" x2="1174.3" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="1174.3" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">−20</text>
+<line x1="1281.7" y1="218.0" x2="1281.7" y2="686.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="1281.7" y="706.0" font-size="13" fill="#5c5c5c" text-anchor="middle" font-weight="400">+20</text>
+<line x1="1228.0" y1="212.0" x2="1228.0" y2="692.0" stroke="#191919" stroke-width="1.5" />
+<text x="1228.0" y="724.0" font-size="14" fill="#191919" text-anchor="middle" font-weight="600">rules</text>
+<g><title>+17 [+8, +26], wins 15, ties 1, losses 4</title>
+<line x1="1248.2" y1="265.0" x2="1299.2" y2="265.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1272.6" cy="265.0" r="6.5" fill="#ffffff" stroke="#8a8a8a" stroke-width="3"/></g>
+<text x="1272.6" y="251.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+17</text>
+<text x="1388.0" y="270.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">15–1–4</text>
+<g><title>+2 [−11, +14], wins 11, ties 1, losses 8</title>
+<line x1="1199.5" y1="343.0" x2="1264.4" y2="343.0" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1232.7" cy="343.0" r="6.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/></g>
+<text x="1232.7" y="329.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="600">+2</text>
+<text x="1388.0" y="348.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">11–1–8</text>
+<g><title>−18 [−35, −5], wins 2, ties 8, losses 10</title>
+<line x1="1134.8" y1="421.0" x2="1214.4" y2="421.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1180.3" cy="421.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="1180.3" y="407.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">−18</text>
+<text x="1388.0" y="426.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">2–8–10</text>
+<g><title>−11 [−28, +3], wins 10, ties 1, losses 9</title>
+<line x1="1153.7" y1="499.0" x2="1237.0" y2="499.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1197.5" cy="499.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="1197.5" y="485.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">−11</text>
+<text x="1388.0" y="504.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">10–1–9</text>
+<g><title>+3 [−6, +12], wins 10, ties 0, losses 10</title>
+<line x1="1213.0" y1="577.0" x2="1259.6" y2="577.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1234.9" cy="577.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="1234.9" y="563.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">+3</text>
+<text x="1388.0" y="582.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">10–0–10</text>
+<g><title>−14 [−24, −4], wins 5, ties 0, losses 15</title>
+<line x1="1163.9" y1="655.0" x2="1216.3" y2="655.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="1191.6" cy="655.0" r="6.5" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/></g>
+<text x="1191.6" y="641.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="15" fill="#191919" text-anchor="middle" font-weight="400">−14</text>
+<text x="1388.0" y="660.0" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">5–0–15</text>
+<text x="1418.0" y="142.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Time per decision</text>
+<text x="1418.0" y="163.0" font-size="14" fill="#5c5c5c" text-anchor="start" font-weight="400">median milliseconds</text>
+<text x="1430.0" y="270.0" font-size="15" fill="#5c5c5c" text-anchor="start" font-weight="400">offline step</text>
+<path d="M1418 334.0h76.9a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-76.9z" fill="#257de0"/>
+<text x="1506.9" y="348.0" font-size="16" fill="#191919" text-anchor="start" font-weight="600">361</text>
+<path d="M1418 412.0h132.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-132.0z" fill="#8a8a8a"/>
+<text x="1562.0" y="426.0" font-size="16" fill="#191919" text-anchor="start" font-weight="400">607</text>
+<path d="M1418 490.0h162.0a4 4 0 0 1 4 4v10a4 4 0 0 1 -4 4h-162.0z" fill="#8a8a8a"/>
+<text x="1592.0" y="504.0" font-size="16" fill="#191919" text-anchor="start" font-weight="400">741</text>
+<text x="1430.0" y="582.0" font-size="15" fill="#5c5c5c" text-anchor="start" font-weight="400">no model</text>
+<text x="1430.0" y="660.0" font-size="15" fill="#5c5c5c" text-anchor="start" font-weight="400">no model</text>
+<line x1="1418.0" y1="218.0" x2="1418.0" y2="686.0" stroke="#191919" stroke-width="1.5" />
+<text x="40.0" y="758.0" font-size="15" fill="#5c5c5c" text-anchor="start" font-weight="400">Dot: mean difference. Line: 95% confidence interval (paired bootstrap); if it crosses the rules line, the test cannot tell the two apart. W–T–L: days won, tied and lost against the rules.</text>
+<text x="40.0" y="782.0" font-size="15" fill="#5c5c5c" text-anchor="start" font-weight="400">The judge plays every option to the end of the simulated day before choosing, so it is an offline teacher and not a speed rival. Models timed on one RTX 2070 SUPER with nothing else running.</text>
+<text x="40.0" y="806.0" font-size="15" fill="#191919" text-anchor="start" font-weight="600">On 40 further days the model lost to the rules on peak wait: +1.7 [+0.8, +2.6] min, 4–11–25. See the confirmation chart.</text>
+</svg>

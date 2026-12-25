@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.</title>
+<meta name="description" content="A simulated stress test of a fine-tuned Qwen3-1.7B dispatching buses in Ulaanbaatar, compared with hand-written rules. Every result, including the bad ones.">
+<link rel="canonical" href="https://tuvshinturny.github.io/talos-gpu-cluster-/">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://tuvshinturny.github.io/talos-gpu-cluster-/">
+<meta property="og:title" content="I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.">
+<meta property="og:description" content="A simulated stress test on one desktop GPU, with every result shown, including the bad ones.">
+<meta property="og:image" content="https://tuvshinturny.github.io/talos-gpu-cluster-/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules. Simulated stress test.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='5' width='24' height='20' rx='4' fill='%23257de0'/%3E%3Crect x='7' y='9' width='18' height='7' fill='%23fff'/%3E%3Ccircle cx='10' cy='26' r='3' fill='%2312212e'/%3E%3Ccircle cx='22' cy='26' r='3' fill='%2312212e'/%3E%3C/svg%3E">
+<style>
+  :root { color-scheme: light; --frost: #e9eff3; --ink: #12212e; --soft: #3d5162; --line: #b9c7d1; --bus: #1f6fcb;
+          --sign: "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif;
+          --body: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: var(--ink); font: 1.0625rem/1.6 var(--body); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+  .text { max-width: 66ch; }
+  h1, h2, h3 { font-family: var(--sign); line-height: 1.12; text-wrap: balance; margin: 0; }
+  h1 { font-size: clamp(2.3rem, 6.4vw, 4.4rem); font-weight: 700; letter-spacing: -.01em; max-width: 17ch; }
+  h2 { font-size: clamp(1.6rem, 3.4vw, 2.2rem); font-weight: 600; margin-bottom: 14px; }
+  h3 { font-size: 1.3rem; font-weight: 600; margin-bottom: 8px; }
+  p { margin: 0 0 1em; }
+  a { color: var(--bus); text-underline-offset: 3px; }
+  a:focus-visible, summary:focus-visible { outline: 3px solid var(--bus); outline-offset: 3px; }
+  header { background: var(--frost); padding: 28px 0 40px; }
+  .sim { font-weight: 600; margin: 0 0 44px; }
+  .lead { font-size: 1.22rem; line-height: 1.5; max-width: 58ch; margin: 22px 0 0; }
+
+  .route { position: relative; margin: 84px 9% 62px 3%; }
+  .route svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .route polyline { fill: none; stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+  .route ol { list-style: none; margin: 0; padding: 0; }
+  .route li { position: absolute; width: 15px; height: 15px; margin: -7.5px 0 0 -7.5px; border-radius: 50%;
+              background: #fff; border: 4px solid var(--bus); }
+  .route span { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); white-space: nowrap;
+                font: 600 .95rem/1 var(--sign); }
+  .route li:nth-child(even) span { bottom: auto; top: 18px; }
+  .route li:first-child span { left: -4px; transform: none; }
+  .route + p { font-size: .95rem; color: var(--soft); margin: 0; }
+
+  main section { padding: 60px 0 0; }
+  .verdicts { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--ink); }
+  .verdicts li { display: grid; grid-template-columns: 1.25fr .9fr 1.35fr; gap: 6px 28px; padding: 18px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+  .verdicts b { font: 600 1.4rem/1.2 var(--sign); }
+  .verdicts li > span:last-child { font-variant-numeric: tabular-nums; color: var(--soft); }
+  .nb { white-space: nowrap; }
+  figure { margin: 26px 0 0; }
+  figure a { display: block; width: min(1400px, 100vw - 64px); margin-left: 50%; transform: translateX(-50%); }
+  figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+  figcaption { font-size: .95rem; color: var(--soft); margin-top: 10px; max-width: 80ch; }
+  .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 34px; list-style: none; margin: 24px 0 0; padding: 0; counter-reset: s; }
+  .steps li { border-top: 5px solid var(--ink); padding-top: 14px; }
+  .steps li:last-child { border-color: var(--bus); }
+  .plain { padding-left: 1.15em; margin: 0; }
+  .plain li { margin-bottom: .7em; }
+  details { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
+  summary { cursor: pointer; font: 600 1.15rem/1.4 var(--sign); }
+  .scroll { overflow-x: auto; margin: 14px 0 8px; }
+  table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
+  th, td { text-align: left; vertical-align: top; padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); }
+  thead th { border-bottom: 2px solid var(--ink); }
+  tbody th { font-weight: 600; }
+  .us th { color: var(--bus); }
+  footer { margin-top: 72px; background: var(--frost); padding: 34px 0 44px; }
+  footer p { max-width: 80ch; }
+  @media (max-width: 900px) {
+    figure a { width: auto; max-width: 520px; margin-left: 0; transform: none; }
+  }
+  @media (max-width: 760px) {
+    .wrap { padding: 0 18px; }
+    .sim { margin-bottom: 30px; }
+    .route { margin: 56px 4% 44px 2%; }
+    .route li { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-width: 3px; }
+    .route li:not(:first-child):not(:last-child) span { display: none; }
+    .route li:last-child span { left: auto; right: -4px; transform: none; }
+    main section { padding-top: 46px; }
+    .verdicts li, .steps { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <p class="sim">Simulated stress test. Synthetic traffic and passengers, not live Ulaanbaatar data.</p>
+    <h1>I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.</h1>
+    <p class="lead">In winter, buses that bunch together leave people waiting in the cold. I tested whether a small language model on my own desktop GPU could keep them apart better than a few hand-written rules.</p>
+    <div class="route" style="aspect-ratio:1000/88.5"><svg viewBox="0 0 1000 88.5" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,88.5 3.9,88.0 5.6,87.8 7.7,87.6 12.8,87.0 18.7,86.4 26.5,85.4 27.3,85.3 31.0,85.0 35.3,84.5 39.8,84.0 49.7,82.8 65.3,81.0 69.4,80.5 72.0,80.3 74.8,79.9 80.2,79.3 83.2,79.0 90.0,78.1 93.1,77.8 97.4,77.2 98.7,77.1 102.3,76.6 102.6,76.6 103.7,76.5 105.4,76.3 111.7,75.6 120.8,74.6 127.8,73.8 132.8,73.2 135.0,73.0 139.9,72.3 145.8,71.7 146.3,71.6 154.6,70.8 159.6,70.2 166.0,69.4 174.3,68.4 176.3,68.2 177.0,68.2 177.6,68.1 182.1,67.6 196.2,66.0 197.9,65.9 199.6,65.7 205.8,64.9 206.2,64.9 215.3,63.8 216.7,63.6 223.2,63.0 231.5,62.0 236.0,61.5 241.2,61.0 241.4,61.0 244.5,60.5 251.8,59.7 255.5,59.6 257.0,59.5 258.5,59.3 260.0,59.2 263.1,58.9 270.6,58.1 271.3,58.0 274.6,57.6 278.8,57.2 289.0,56.2 289.3,56.1 303.6,54.7 316.4,53.3 318.8,53.1 326.0,52.3 334.5,51.4 338.8,51.0 342.5,50.6 350.6,49.7 356.2,49.1 357.4,49.1 364.3,48.3 366.8,48.1 396.8,45.2 398.9,45.0 400.7,44.8 403.5,44.5 427.7,42.3 442.7,41.5 445.0,41.4 445.8,41.3 446.5,41.3 448.5,41.2 451.3,41.1 464.3,40.3 471.7,39.9 477.0,39.6 490.9,39.0 492.1,39.0 494.9,38.7 498.8,38.4 503.5,37.9 509.3,37.3 513.8,36.7 514.8,36.6 517.5,36.2 517.8,36.2 520.7,35.7 527.7,34.8 533.0,34.1 538.2,33.4 539.1,33.3 540.0,33.2 548.0,32.2 555.2,31.3 558.3,30.8 561.2,30.4 563.7,30.0 564.0,30.0 571.2,29.2 586.9,27.2 588.9,26.9 589.5,26.8 592.0,26.5 604.6,25.0 611.7,24.1 614.3,23.8 620.4,23.0 623.5,22.7 625.3,22.6 633.5,22.0 637.0,21.5 641.6,21.3 644.4,21.2 648.8,21.0 650.7,21.2 652.5,21.7 653.9,22.2 654.7,22.3 655.6,22.4 661.8,20.9 662.8,20.7 663.4,20.5 668.7,19.2 673.6,18.0 675.9,17.6 677.3,17.3 679.1,16.8 695.5,13.2 700.3,12.3 702.3,12.0 711.2,10.1 718.5,8.7 725.5,8.2 736.8,7.2 737.0,7.2 740.7,6.8 744.8,6.5 752.1,5.9 761.7,5.1 764.4,4.9 767.7,4.6 770.0,4.6 771.4,4.7 773.8,4.5 776.0,4.3 777.4,4.1 778.3,4.0 785.0,3.3 790.8,2.8 796.0,2.3 812.7,0.9 814.5,0.8 815.7,0.7 817.2,0.5 819.5,0.3 824.8,0.0 825.8,0.2 827.0,0.5 828.0,0.8 829.8,1.6 831.4,2.2 837.1,4.2 843.3,6.3 845.9,7.3 847.3,7.7 851.3,8.9 852.8,9.4 853.3,9.5 861.6,11.4 866.5,12.3 869.5,12.8 876.9,13.9 878.0,14.1 880.5,14.5 886.7,15.5 891.6,16.0 894.6,16.5 902.2,17.4 904.4,17.7 911.6,18.6 914.7,19.0 921.1,19.8 923.8,20.1 925.9,20.4 932.4,21.1 934.4,21.4 935.0,21.5 935.7,21.6 936.5,21.7 942.0,22.4 945.2,22.8 950.6,23.4 963.0,25.1 963.6,25.2 964.3,25.2 964.6,25.2 966.3,25.5 970.2,26.0 975.8,26.8 977.1,26.9 981.1,27.5 990.5,28.6 994.7,29.1 999.8,29.8 1000.0,29.8" vector-effect="non-scaling-stroke"/></svg><ol><li style="left:0.00%;top:100.0%"><span>Tavan Shar</span></li><li style="left:24.12%;top:68.9%"><span>Sapporo</span></li><li style="left:33.88%;top:57.6%"><span>10th Khoroolol</span></li><li style="left:51.75%;top:40.9%"><span>West Crossroads</span></li><li style="left:57.12%;top:33.0%"><span>State Department Store</span></li><li style="left:66.28%;top:23.4%"><span>Sukhbaatar Square</span></li><li style="left:81.45%;top:0.9%"><span>East Crossroads</span></li><li style="left:100.00%;top:33.6%"><span>Officers' Palace</span></li></ol></div>
+    <p>The simulated line follows the real road: 11.7 km along Moscow Street and Peace Avenue. Everything that happens on it is synthetic.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <section>
+    <h2>What happened</h2>
+    <ul class="verdicts">
+      <li><span>Against the same model before fine-tuning</span><b>Clearly better</b><span>−605 [−1,069, −280] passenger-minutes lost, <span class="nb">18–0–2</span></span></li>
+      <li><span>Against simple rules, 20 unseen days</span><b>Too close to call</b><span>−121 [−316, +89] passenger-minutes lost, <span class="nb">13–0–7</span><br>0.0 [−1.2, +1.2] min peak wait, <span class="nb">8–4–8</span></span></li>
+      <li><span>Peak wait against the rules, 40 more days</span><b>Worse</b><span>+1.7 [+0.8, +2.6] min, <span class="nb">4–11–25</span></span></li>
+    </ul>
+    <p class="text" style="margin-top:16px">Each result is a difference with its 95% confidence interval, then simulated days won–tied–lost. Below zero is better. Passenger-minutes lost adds up all time spent waiting at stops or sitting on held buses.</p>
+  </section>
+
+  <section>
+    <h2>The main test: 20 days the model had never seen</h2>
+    <p class="text">The rules are the line at zero. The fine-tuned model sits close to it, ahead of both untouched models. Rules with re-tuned settings, using no AI at all, could not be told apart from it.</p>
+    <figure>
+      <a href="hero-chart.svg"><picture><source media="(max-width: 900px)" srcset="hero-narrow.svg"><img src="hero-chart.svg" width="1680" height="832" alt="Differences from the rules on 20 test days for the judge, the fine-tuned model, two untouched models, re-tuned rules and a constant answer. All values are in the tables below."></picture></a>
+      <figcaption>If a line crosses zero, the test cannot tell that method apart from the rules. The judge is an offline search, not something you could run live.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>The check that spoiled the good news</h2>
+    <p class="text">I ran the same frozen model once more on 40 further days. Total passenger time was again too close to call, but peak wait, mean wait and riders delivered were all worse than the rules.</p>
+    <figure>
+      <a href="confirmation-chart.svg"><picture><source media="(max-width: 900px)" srcset="confirmation-narrow.svg"><img src="confirmation-chart.svg" width="1680" height="832" loading="lazy" alt="The same comparison on 40 confirmation days. The fine-tuned model has worse peak waits than the rules. All values are in the tables below."></picture></a>
+      <figcaption>The plan, including this check, was written down before any test run.</figcaption>
+    </figure>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <ol class="steps">
+      <li><h3>Rules set the bar</h3><p>Hold a bus until the one ahead is far enough away. Send a spare bus into a very large gap. No AI needed.</p></li>
+      <li><h3>A judge finds good answers</h3><p>At each decision it plays up to 144 options to the end of the simulated day and keeps the best. Far too heavy for live use, but a good teacher. It beat the rules on passenger-minutes lost: −370 [−481, −259], <span class="nb">19–0–1</span>.</p></li>
+      <li><h3>A small model learns them</h3><p>Qwen3-1.7B, fine-tuned on one 8 GB GPU, may only answer with options that are valid at that moment. It takes 361 ms per decision, against 607 ms before fine-tuning.</p></li>
+    </ol>
+  </section>
+
+  <section class="text">
+    <h2>What I take from it</h2>
+    <ul class="plain">
+      <li><b>Build a strong baseline first.</b> Next to the untouched model, this looks like a win. Next to simple rules, it doesn’t.</li>
+      <li><b>Rare decisions matter most.</b> An earlier version sent out far fewer spare buses than the judge, and lost clearly to the rules. Training only on those decisions closed most of that gap.</li>
+      <li><b>Learning the answer format saves time.</b> The untouched model keeps fighting the required format, which makes it slower.</li>
+    </ul>
+  </section>
+
+  <section class="text">
+    <h2>What this does not show</h2>
+    <ul class="plain">
+      <li>Nothing here says how real buses in Ulaanbaatar would behave. No live or recorded city data was used.</li>
+      <li>“Too close to call” does not mean equal. A real gain or a real loss is still possible.</li>
+      <li>The model sends out about two spare buses per run and the rules about one, so part of its result is simply more buses.</li>
+      <li>This is one training run on one computer.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>All results</h2>
+    <p class="text">Difference [95% confidence interval], then days won–tied–lost. For riders delivered, above zero is better; for the rest, below zero.</p>
+    <details open><summary>Main test, 20 days (seeds 201–220)</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Main test tables">
+        <table><caption>Each method against the rules</caption><thead><tr><th scope="col">Method</th><th scope="col">Passenger-min lost</th><th scope="col">Peak wait (min)</th><th scope="col">Mean wait (min)</th><th scope="col">Riders delivered</th></tr></thead><tbody>
+<tr class="us"><th scope="row">Fine-tuned 1.7B</th><td><b>−121</b> [−316, +89]<br><span class="nb">13–0–7</span></td><td><b>0.0</b> [−1.2, +1.2]<br><span class="nb">8–4–8</span></td><td><b>+0.09</b> [−0.02, +0.21]<br><span class="nb">9–0–11</span></td><td><b>+2</b> [−11, +14]<br><span class="nb">11–1–8</span></td></tr>
+<tr><th scope="row">Untouched 1.7B</th><td><b>+484</b> [+166, +890]<br><span class="nb">0–7–13</span></td><td><b>+1.6</b> [+0.4, +3.3]<br><span class="nb">0–13–7</span></td><td><b>+0.18</b> [+0.07, +0.31]<br><span class="nb">1–7–12</span></td><td><b>−18</b> [−35, −5]<br><span class="nb">2–8–10</span></td></tr>
+<tr><th scope="row">Untouched 4B</th><td><b>+305</b> [+40, +605]<br><span class="nb">8–0–12</span></td><td><b>+1.5</b> [+0.3, +2.9]<br><span class="nb">3–7–10</span></td><td><b>+0.10</b> [0.00, +0.22]<br><span class="nb">10–0–10</span></td><td><b>−11</b> [−28, +3]<br><span class="nb">10–1–9</span></td></tr>
+<tr><th scope="row">Re-tuned rules</th><td><b>−225</b> [−373, −80]<br><span class="nb">17–0–3</span></td><td><b>0.0</b> [−0.8, +0.8]<br><span class="nb">8–4–8</span></td><td><b>+0.14</b> [+0.06, +0.23]<br><span class="nb">3–0–17</span></td><td><b>+3</b> [−6, +12]<br><span class="nb">10–0–10</span></td></tr>
+<tr><th scope="row">Constant answer</th><td><b>+291</b> [+79, +539]<br><span class="nb">9–0–11</span></td><td><b>+2.0</b> [+1.1, +3.0]<br><span class="nb">1–4–15</span></td><td><b>+0.34</b> [+0.21, +0.50]<br><span class="nb">0–0–20</span></td><td><b>−14</b> [−24, −4]<br><span class="nb">5–0–15</span></td></tr>
+<tr><th scope="row">Judge (offline)</th><td><b>−370</b> [−481, −259]<br><span class="nb">19–0–1</span></td><td><b>−0.8</b> [−1.8, +0.2]<br><span class="nb">9–8–3</span></td><td><b>−0.04</b> [−0.11, +0.04]<br><span class="nb">14–0–6</span></td><td><b>+17</b> [+8, +26]<br><span class="nb">15–1–4</span></td></tr>
+        </tbody></table>
+        <br>
+        <table><caption>The fine-tuned model against each other method</caption><thead><tr><th scope="col">Compared with</th><th scope="col">Passenger-min lost</th><th scope="col">Peak wait (min)</th><th scope="col">Mean wait (min)</th><th scope="col">Riders delivered</th></tr></thead><tbody>
+<tr><th scope="row">Untouched 1.7B</th><td><b>−605</b> [−1,069, −280]<br><span class="nb">18–0–2</span></td><td><b>−1.6</b> [−3.4, −0.2]<br><span class="nb">10–4–6</span></td><td><b>−0.09</b> [−0.18, −0.01]<br><span class="nb">15–0–5</span></td><td><b>+20</b> [+10, +30]<br><span class="nb">16–1–3</span></td></tr>
+<tr><th scope="row">Untouched 4B</th><td><b>−426</b> [−741, −165]<br><span class="nb">15–0–5</span></td><td><b>−1.4</b> [−2.9, −0.2]<br><span class="nb">11–2–7</span></td><td><b>−0.01</b> [−0.09, +0.07]<br><span class="nb">11–0–9</span></td><td><b>+13</b> [+4, +23]<br><span class="nb">15–0–5</span></td></tr>
+<tr><th scope="row">Re-tuned rules</th><td><b>+103</b> [−64, +279]<br><span class="nb">8–0–12</span></td><td><b>0.0</b> [−1.0, +0.9]<br><span class="nb">11–2–7</span></td><td><b>−0.05</b> [−0.14, +0.05]<br><span class="nb">13–0–7</span></td><td><b>−1</b> [−12, +9]<br><span class="nb">10–0–10</span></td></tr>
+<tr><th scope="row">Constant answer</th><td><b>−412</b> [−717, −186]<br><span class="nb">18–0–2</span></td><td><b>−1.9</b> [−3.1, −0.9]<br><span class="nb">12–7–1</span></td><td><b>−0.25</b> [−0.35, −0.17]<br><span class="nb">20–0–0</span></td><td><b>+15</b> [+9, +23]<br><span class="nb">18–0–2</span></td></tr>
+<tr><th scope="row">Judge (offline)</th><td><b>+248</b> [+53, +451]<br><span class="nb">4–0–16</span></td><td><b>+0.8</b> [−0.3, +1.8]<br><span class="nb">3–5–12</span></td><td><b>+0.13</b> [+0.04, +0.23]<br><span class="nb">5–0–15</span></td><td><b>−15</b> [−26, −6]<br><span class="nb">5–1–14</span></td></tr>
+        </tbody></table>
+      </div>
+    </details>
+    <details><summary>Confirmation, 40 days (seeds 221–260)</summary>
+      <div class="scroll" tabindex="0" role="region" aria-label="Confirmation tables">
+        <table><caption>Each method against the rules</caption><thead><tr><th scope="col">Method</th><th scope="col">Passenger-min lost</th><th scope="col">Peak wait (min)</th><th scope="col">Mean wait (min)</th><th scope="col">Riders delivered</th></tr></thead><tbody>
+<tr class="us"><th scope="row">Fine-tuned 1.7B</th><td><b>−117</b> [−315, +92]<br><span class="nb">29–0–11</span></td><td><b>+1.7</b> [+0.8, +2.6]<br><span class="nb">4–11–25</span></td><td><b>+0.25</b> [+0.16, +0.36]<br><span class="nb">5–0–35</span></td><td><b>−9</b> [−16, −2]<br><span class="nb">11–2–27</span></td></tr>
+<tr><th scope="row">Untouched 1.7B</th><td><b>+908</b> [+615, +1,229]<br><span class="nb">0–3–37</span></td><td><b>+4.0</b> [+2.6, +5.7]<br><span class="nb">1–11–28</span></td><td><b>+0.38</b> [+0.26, +0.52]<br><span class="nb">0–3–37</span></td><td><b>−29</b> [−40, −19]<br><span class="nb">5–5–30</span></td></tr>
+<tr><th scope="row">Untouched 4B</th><td><b>+950</b> [+531, +1,419]<br><span class="nb">7–1–32</span></td><td><b>+4.6</b> [+2.9, +6.5]<br><span class="nb">4–5–31</span></td><td><b>+0.38</b> [+0.21, +0.58]<br><span class="nb">9–1–30</span></td><td><b>−35</b> [−50, −21]<br><span class="nb">8–1–31</span></td></tr>
+<tr><th scope="row">Re-tuned rules</th><td><b>−82</b> [−233, +75]<br><span class="nb">27–0–13</span></td><td><b>+1.3</b> [+0.6, +2.1]<br><span class="nb">9–2–29</span></td><td><b>+0.26</b> [+0.19, +0.32]<br><span class="nb">5–0–35</span></td><td><b>−13</b> [−21, −5]<br><span class="nb">9–0–31</span></td></tr>
+<tr><th scope="row">Constant answer</th><td><b>+688</b> [+420, +991]<br><span class="nb">6–0–34</span></td><td><b>+4.2</b> [+3.3, +5.3]<br><span class="nb">1–1–38</span></td><td><b>+0.63</b> [+0.48, +0.79]<br><span class="nb">0–0–40</span></td><td><b>−29</b> [−39, −20]<br><span class="nb">4–4–32</span></td></tr>
+<tr><th scope="row">Judge (offline)</th><td><b>−669</b> [−891, −474]<br><span class="nb">38–0–2</span></td><td><b>+0.4</b> [−0.3, +1.1]<br><span class="nb">11–8–21</span></td><td><b>−0.02</b> [−0.09, +0.04]<br><span class="nb">23–0–17</span></td><td><b>+7</b> [+1, +14]<br><span class="nb">24–3–13</span></td></tr>
+        </tbody></table>
+        <br>
+        <table><caption>The fine-tuned model against each other method</caption><thead><tr><th scope="col">Compared with</th><th scope="col">Passenger-min lost</th><th scope="col">Peak wait (min)</th><th scope="col">Mean wait (min)</th><th scope="col">Riders delivered</th></tr></thead><tbody>
+<tr><th scope="row">Untouched 1.7B</th><td><b>−1,025</b> [−1,360, −717]<br><span class="nb">39–0–1</span></td><td><b>−2.3</b> [−4.1, −0.8]<br><span class="nb">22–5–13</span></td><td><b>−0.13</b> [−0.24, −0.04]<br><span class="nb">24–0–16</span></td><td><b>+20</b> [+10, +31]<br><span class="nb">27–1–12</span></td></tr>
+<tr><th scope="row">Untouched 4B</th><td><b>−1,067</b> [−1,584, −625]<br><span class="nb">36–0–4</span></td><td><b>−2.9</b> [−5.3, −0.9]<br><span class="nb">18–5–17</span></td><td><b>−0.13</b> [−0.33, +0.03]<br><span class="nb">16–0–24</span></td><td><b>+26</b> [+11, +43]<br><span class="nb">26–1–13</span></td></tr>
+<tr><th scope="row">Re-tuned rules</th><td><b>−35</b> [−260, +197]<br><span class="nb">19–1–20</span></td><td><b>+0.3</b> [−0.8, +1.5]<br><span class="nb">18–3–19</span></td><td><b>−0.01</b> [−0.09, +0.09]<br><span class="nb">24–0–16</span></td><td><b>+4</b> [−5, +13]<br><span class="nb">20–0–20</span></td></tr>
+<tr><th scope="row">Constant answer</th><td><b>−805</b> [−1,137, −509]<br><span class="nb">38–0–2</span></td><td><b>−2.6</b> [−3.8, −1.5]<br><span class="nb">27–7–6</span></td><td><b>−0.38</b> [−0.52, −0.26]<br><span class="nb">38–0–2</span></td><td><b>+20</b> [+9, +32]<br><span class="nb">26–2–12</span></td></tr>
+<tr><th scope="row">Judge (offline)</th><td><b>+552</b> [+365, +756]<br><span class="nb">4–0–36</span></td><td><b>+1.3</b> [+0.3, +2.3]<br><span class="nb">10–7–23</span></td><td><b>+0.27</b> [+0.19, +0.36]<br><span class="nb">2–0–38</span></td><td><b>−16</b> [−25, −8]<br><span class="nb">9–1–30</span></td></tr>
+        </tbody></table>
+      </div>
+    </details>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <h2>Check it yourself</h2>
+    <p>The code, raw results and exact versions are open source under Apache 2.0:
+      <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/tree/main/examples/ub-transit-ai-dispatch">the project</a>,
+      <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/blob/main/examples/ub-transit-ai-dispatch/poster/REPRODUCE.md">how to reproduce it</a>,
+      <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/blob/main/examples/ub-transit-ai-dispatch/results/2026-12-25-finetune/PROTOCOL.md">the test plan</a> and
+      <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/blob/main/examples/ub-transit-ai-dispatch/DATA.md">where each input comes from</a>.</p>
+    <p>Road and stops © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> (ODbL), route computed with OSRM.</p>
+  </div>
+</footer>
+</body>
+</html>

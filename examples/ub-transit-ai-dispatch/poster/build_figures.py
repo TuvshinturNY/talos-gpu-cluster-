@@ -47,6 +47,7 @@ class Svg:
         self.p.append(s)
 
     def save(self, name):
+        (HERE / name).parent.mkdir(exist_ok=True)
         (HERE / name).write_text("\n".join(self.p + ["</svg>\n"]), encoding="utf-8", newline="\n")
 
 
@@ -158,3 +159,65 @@ def pipeline(facts):
                 s.text(x + bw + gap / 2, ay + 30, "beat", 15, INK2, "middle")
     s.text(40, H - 28, "All three run on one PC: RTX 2070 SUPER (8 GB), 16 GB RAM, Windows 11.", 15, INK2)
     s.save("pipeline.svg")
+
+
+def narrow(data, filename, title):
+    """The hero chart for phones: one column, labels above each line. Two of the four measures, plus time."""
+    W, rh, x0, x1 = 400, 54, 16, 384
+    panels = [p for p in PANELS if p[0] in ("lost_passenger_min", "peak_wait_min")]
+    lat = [(n, c, data["methods"][k]["latency"]) for k, n, _, c, _ in ROWS if data["methods"][k]["latency"]]
+    head, foot = 62, 54
+    ph = head + rh * len(ROWS) + foot
+    H = 30 + ph * len(panels) + head + 40 * len(lat) + 6
+    s = Svg(W, H, title, "Difference from the rules with 95% confidence intervals. Simulated stress test.")
+    s.text(x0, 20, "Simulated stress test, not live city data", 13, INK2)
+    for p, (key, name, unit, dec, _) in enumerate(panels):
+        y0 = 30 + ph * p
+        s.text(x0, y0 + 24, name, 18, weight=600)
+        s.text(x0, y0 + 44, "\u2190 better than rules", 13, INK2)
+        s.text(x1, y0 + 44, "won\u2013tied\u2013lost", 13, INK2, "end")
+        cells = [(data["methods"][k]["vs_rules"][key], n, col, hol) for k, n, _, col, hol in ROWS]
+        lo = min([0] + [m["diff_ci"][1] for m, *_ in cells])
+        hi = max([0] + [m["diff_ci"][2] for m, *_ in cells])
+        pad = (hi - lo) * 0.04
+        lo, hi = lo - pad, hi + pad
+        X = lambda v: x0 + (v - lo) / (hi - lo) * (x1 - x0)
+        top, bottom = y0 + head, y0 + head + rh * len(ROWS)
+        s.line(X(0), top - 4, X(0), bottom + 4, INK, 1.5)
+        s.text(min(max(X(0), x0 + 14), x1 - 14), bottom + 20, "rules", 13, INK, "middle", 600)
+        for r, (m, n, col, hollow) in enumerate(cells):
+            y = top + rh * r
+            d, a, b = m["diff_ci"]
+            bold = 600 if col == BLUE else 400
+            s.text(x0, y + 17, n, 14, weight=bold, halo=True)
+            s.text(x1 - 76, y + 17, signed(d, dec), 14, INK, "end", bold, True)
+            s.text(x1, y + 17, "\u2013".join(map(str, m["win_tie_loss"])), 14, INK2, "end", 400, True)
+            s.line(X(a), y + 34, X(b), y + 34, col, 3, 'stroke-linecap="round"')
+            s.raw(f'<circle cx="{X(d):.1f}" cy="{y + 34}" r="6" fill="{SURFACE if hollow else col}" '
+                  f'stroke="{col if hollow else SURFACE}" stroke-width="{3 if hollow else 2}"/>')
+    y0 = 30 + ph * len(panels)
+    s.text(x0, y0 + 24, "Time per decision", 18, weight=600)
+    s.text(x0, y0 + 44, "median milliseconds; the judge is an offline step", 13, INK2)
+    most = max(v["p50_ms"] for _, _, v in lat)
+    for r, (n, col, v) in enumerate(lat):
+        y = y0 + head + 40 * r
+        s.text(x0, y + 12, n, 14, weight=600 if col == BLUE else 400)
+        wd = 300 * v["p50_ms"] / most
+        s.raw(f'<path d="M{x0} {y + 18}h{wd - 4:.1f}a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h{-(wd - 4):.1f}z" fill="{col}"/>')
+        s.text(x0 + wd + 8, y + 29, f"{v['p50_ms']:,}", 14, weight=600 if col == BLUE else 400)
+    s.save(filename)
+
+
+def preview(lines, filename):
+    """1200x630 image shown when the page is shared."""
+    s = Svg(1200, 630, lines["title"][0], "Link preview. Simulated stress test.")
+    s.raw('<rect width="1200" height="630" fill="#e9eff3"/>')
+    for i, t in enumerate(lines["title"]):
+        s.text(70, 130 + 74 * i, t, 60, "#12212e", weight=700)
+    for i, (label, val) in enumerate(lines["facts"]):
+        y = 400 + 52 * i
+        s.text(70, y, label, 29, "#12212e")
+        s.text(1130, y, val, 29, "#12212e", "end", 700)
+        s.line(70, y + 16, 1130, y + 16, "#b9c7d1", 1.5)
+    s.text(70, 590, "Simulated stress test, not live Ulaanbaatar data", 26, "#3d5162")
+    s.save(filename)

@@ -3,6 +3,14 @@
   "closing": "On 40 further days the model lost to the rules on peak wait: {{ci:confirmation:ft:rules:peak}} min, {{wtl:confirmation:ft:rules:peak}}. See the confirmation chart.",
   "confirm_headline": "Confirmation: same frozen model, and its peak waits are worse than the rules",
   "confirm_closing": "Run once with the same frozen model as the headline test, and reported whatever it showed.",
+  "preview": {
+    "title": ["I fine-tuned a small AI", "to dispatch buses. It didn’t", "beat simple rules."],
+    "facts": [
+      ["Passenger-minutes vs untouched model", "{{d:test:ft:base17:lost}}, better"],
+      ["Passenger-minutes vs simple rules", "{{d:test:ft:rules:lost}}, too close to call"],
+      ["Peak wait vs rules, 40 more days", "{{d:confirmation:ft:rules:peak}} min, worse"]
+    ]
+  },
   "boxes": [
     {"title": "1. Rule baseline", "sub": "Live. No model.", "lines": [
       "Hold a bus until the one ahead is 80% of the",

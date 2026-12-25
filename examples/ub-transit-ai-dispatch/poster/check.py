@@ -20,7 +20,7 @@ RUNS = HERE.parent / "results" / "2026-12-25-finetune"
 # Numbers a template may state directly because they describe the setup, not a result.
 SETUP = {
     "1", "2", "3", "4", "8", "16", "20", "40", "80%", "95%", "1%", "2.2", "144", "300", "3,099", "5,633",
-    "1.7", "201", "220", "221", "260",
+    "1.7", "11.7", "201", "220", "221", "260",
 }
 failed = []
 
@@ -57,13 +57,19 @@ if "--recompute" in sys.argv:
 # 1. Numbers typed by hand in the templates must be setup facts, never results.
 for t in sorted((HERE / "templates").iterdir()):
     text = re.sub(r"\{\{[^}]+\}\}", " ", t.read_text(encoding="utf-8"))
-    text = re.sub(r"Qwen3|^\d\. |\"\d\. |\d️⃣|q8_0", " ", text, flags=re.M)
+    if t.suffix == ".html":  # visible text and descriptions, not styles, sizes or links
+        shown = " ".join(re.findall(r'(?:content|alt|aria-label)="([^"]*)"', text.split("<body>")[1]))
+        meta = " ".join(re.findall(r'<meta (?:name="description"|property="og:(?:title|description|image:alt)")[^>]*content="([^"]*)"', text))
+        text = " ".join([meta, shown, re.sub(r"<[^>]+>", " ", text.split("<body>")[1])])
+    text = re.sub(r"Qwen3|Apache 2\.0|^\d\. |\"\d\. |\d️⃣|q8_0", " ", text, flags=re.M)
     typed = set(re.findall(r"\d[\d,]*(?:\.\d+)?%?", text))
     typed = {n.rstrip(",") for n in typed}
     check(typed <= SETUP, f"{t.name}: hand-typed numbers are setup facts only {sorted(typed - SETUP) or ''}")
 
 # 2. Everything on disk is exactly what the templates and metrics.json produce.
-have = ["hero-chart.svg", "confirmation-chart.svg", "pipeline.svg", *sorted(p.name for p in (HERE / "templates").glob("*.md"))]
+have = ["hero-chart.svg", "confirmation-chart.svg", "pipeline.svg", *sorted(p.name for p in (HERE / "templates").glob("*.md")),
+        *(f"site/{n}" for n in ("index.html", "hero-chart.svg", "confirmation-chart.svg", "hero-narrow.svg",
+                                "confirmation-narrow.svg", "preview.svg"))]
 before = {n: (HERE / n).read_bytes().replace(b"\r\n", b"\n") for n in have}
 build.outputs(metrics)
 for n in have:
@@ -94,8 +100,8 @@ rep = (HERE / "REPRODUCE.md").read_text(encoding="utf-8")
 known = {x.split()[0] for x in (RUNS / "hashes.txt").read_text(encoding="utf-8").splitlines() if x.strip()}
 quoted = set(re.findall(r"\b[0-9a-f]{64}\b", rep))
 check(bool(quoted) and quoted <= known, f"{len(quoted)} sha256 values in REPRODUCE.md are in hashes.txt")
-for n in ("hero-chart", "confirmation-chart", "pipeline"):
+for n in ("hero-chart", "confirmation-chart", "pipeline", "site/preview"):
     png = HERE / f"{n}.png"
-    check(png.exists() and png.stat().st_size > 50_000, f"{n}.png exists")
+    check(png.exists() and png.stat().st_size > 20_000, f"{n}.png exists")
 print("ALL CHECKS PASSED" if not failed else f"{len(failed)} FAILED")
 sys.exit(bool(failed))

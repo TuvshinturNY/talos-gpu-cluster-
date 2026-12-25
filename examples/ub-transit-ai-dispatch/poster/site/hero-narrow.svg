@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 1098" width="400" height="1098" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img"><title>A fine-tuned 1.7B model beats the untouched models, but not simple rules</title><desc>Difference from the rules with 95% confidence intervals. Simulated stress test.</desc>
+<rect width="400" height="1098" fill="#ffffff"/>
+<text x="16.0" y="20.0" font-size="13" fill="#5c5c5c" text-anchor="start" font-weight="400">Simulated stress test, not live city data</text>
+<text x="16.0" y="54.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Passenger-minutes lost</text>
+<text x="16.0" y="74.0" font-size="13" fill="#5c5c5c" text-anchor="start" font-weight="400">← better than rules</text>
+<text x="384.0" y="74.0" font-size="13" fill="#5c5c5c" text-anchor="end" font-weight="400">won–tied–lost</text>
+<line x1="149.3" y1="88.0" x2="149.3" y2="420.0" stroke="#191919" stroke-width="1.5" />
+<text x="149.3" y="436.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">rules</text>
+<text x="16.0" y="109.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Judge</text>
+<text x="308.0" y="109.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">−370</text>
+<text x="384.0" y="109.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">19–0–1</text>
+<line x1="29.6" y1="126.0" x2="84.8" y2="126.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="57.4" cy="126" r="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="3"/>
+<text x="16.0" y="163.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Fine-tuned Qwen3-1.7B</text>
+<text x="308.0" y="163.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="600">−121</text>
+<text x="384.0" y="163.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">13–0–7</text>
+<line x1="70.8" y1="180.0" x2="171.3" y2="180.0" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="119.1" cy="180" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="217.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Untouched Qwen3-1.7B</text>
+<text x="308.0" y="217.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">+484</text>
+<text x="384.0" y="217.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">0–7–13</text>
+<line x1="190.5" y1="234.0" x2="370.4" y2="234.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="269.4" cy="234" r="6" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="271.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Untouched Qwen3-4B</text>
+<text x="308.0" y="271.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">+305</text>
+<text x="384.0" y="271.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">8–0–12</text>
+<line x1="159.2" y1="288.0" x2="299.7" y2="288.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="225.0" cy="288" r="6" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="325.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Re-tuned rules</text>
+<text x="308.0" y="325.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">−225</text>
+<text x="384.0" y="325.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">17–0–3</text>
+<line x1="56.6" y1="342.0" x2="129.4" y2="342.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="93.4" cy="342" r="6" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="379.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Constant answer</text>
+<text x="308.0" y="379.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">+291</text>
+<text x="384.0" y="379.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">9–0–11</text>
+<line x1="168.8" y1="396.0" x2="283.1" y2="396.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="221.6" cy="396" r="6" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="494.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Peak wait</text>
+<text x="16.0" y="514.0" font-size="13" fill="#5c5c5c" text-anchor="start" font-weight="400">← better than rules</text>
+<text x="384.0" y="514.0" font-size="13" fill="#5c5c5c" text-anchor="end" font-weight="400">won–tied–lost</text>
+<line x1="151.4" y1="528.0" x2="151.4" y2="860.0" stroke="#191919" stroke-width="1.5" />
+<text x="151.4" y="876.0" font-size="13" fill="#191919" text-anchor="middle" font-weight="600">rules</text>
+<text x="16.0" y="549.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Judge</text>
+<text x="308.0" y="549.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">−0.8</text>
+<text x="384.0" y="549.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">9–8–3</text>
+<line x1="29.6" y1="566.0" x2="167.1" y2="566.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="98.7" cy="566" r="6" fill="#ffffff" stroke="#8a8a8a" stroke-width="3"/>
+<text x="16.0" y="603.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Fine-tuned Qwen3-1.7B</text>
+<text x="308.0" y="603.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="600">0.0</text>
+<text x="384.0" y="603.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">8–4–8</text>
+<line x1="71.2" y1="620.0" x2="234.5" y2="620.0" stroke="#257de0" stroke-width="3" stroke-linecap="round"/>
+<circle cx="153.0" cy="620" r="6" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="657.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Untouched Qwen3-1.7B</text>
+<text x="308.0" y="657.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">+1.6</text>
+<text x="384.0" y="657.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">0–13–7</text>
+<line x1="176.9" y1="674.0" x2="370.4" y2="674.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="260.4" cy="674" r="6" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="711.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Untouched Qwen3-4B</text>
+<text x="308.0" y="711.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">+1.5</text>
+<text x="384.0" y="711.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">3–7–10</text>
+<line x1="172.2" y1="728.0" x2="343.9" y2="728.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="249.6" cy="728" r="6" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="765.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Re-tuned rules</text>
+<text x="308.0" y="765.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">0.0</text>
+<text x="384.0" y="765.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">8–4–8</text>
+<line x1="99.1" y1="782.0" x2="205.7" y2="782.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="153.4" cy="782" r="6" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="819.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Constant answer</text>
+<text x="308.0" y="819.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#191919" text-anchor="end" font-weight="400">+2.0</text>
+<text x="384.0" y="819.0" stroke="#ffffff" stroke-width="5" paint-order="stroke" stroke-linejoin="round" font-size="14" fill="#5c5c5c" text-anchor="end" font-weight="400">1–4–15</text>
+<line x1="224.5" y1="836.0" x2="353.6" y2="836.0" stroke="#8a8a8a" stroke-width="3" stroke-linecap="round"/>
+<circle cx="283.8" cy="836" r="6" fill="#8a8a8a" stroke="#ffffff" stroke-width="2"/>
+<text x="16.0" y="934.0" font-size="18" fill="#191919" text-anchor="start" font-weight="600">Time per decision</text>
+<text x="16.0" y="954.0" font-size="13" fill="#5c5c5c" text-anchor="start" font-weight="400">median milliseconds; the judge is an offline step</text>
+<text x="16.0" y="984.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">Fine-tuned Qwen3-1.7B</text>
+<path d="M16 990h142.2a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-142.2z" fill="#257de0"/>
+<text x="170.2" y="1001.0" font-size="14" fill="#191919" text-anchor="start" font-weight="600">361</text>
+<text x="16.0" y="1024.0" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Untouched Qwen3-1.7B</text>
+<path d="M16 1030h241.7a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-241.7z" fill="#8a8a8a"/>
+<text x="269.7" y="1041.0" font-size="14" fill="#191919" text-anchor="start" font-weight="400">607</text>
+<text x="16.0" y="1064.0" font-size="14" fill="#191919" text-anchor="start" font-weight="400">Untouched Qwen3-4B</text>
+<path d="M16 1070h296.0a4 4 0 0 1 4 4v4a4 4 0 0 1 -4 4h-296.0z" fill="#8a8a8a"/>
+<text x="324.0" y="1081.0" font-size="14" fill="#191919" text-anchor="start" font-weight="400">741</text>
+</svg>

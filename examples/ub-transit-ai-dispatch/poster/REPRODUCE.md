@@ -8,12 +8,12 @@
 
 | Item | Value |
 |---|---|
-| Commit | uncommitted on top of `300bb05` (300bb05 itself does not contain this work) |
+| Commit | `693b8daf04ac3ae20afae54e079e9c2dcf5b7e67` (built on `300bb05`, which does not contain this work) |
 | Git tree of `simulator/` | `798c306f4b9eb63a1d2b1074f2ba0b252b0cf80a` |
 | Git tree of `finetune/` | `2b8c00fb427afe54d3ed2ef556df762ee2553cfa` |
 | Program used for every run (`sim.exe`) | sha256 `d118391fcfdb6cd031a1f5fdb089e17832b7504eb31233e8aca70edd1e3f5ae3` |
 
-After the commit, `git rev-parse HEAD:examples/ub-transit-ai-dispatch/simulator` must print the same tree. The source
+`git rev-parse 693b8daf04ac3ae20afae54e079e9c2dcf5b7e67:examples/ub-transit-ai-dispatch/simulator` prints the same tree. The source
 gained only labels, page text and one test after `sim.exe` was built; rebuilt, it gives identical results in all 120
 model-free headline runs.
 

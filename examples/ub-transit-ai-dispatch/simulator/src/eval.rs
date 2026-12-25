@@ -15,11 +15,14 @@ use std::time::Instant;
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::config::{LlmMode, Settings};
-use crate::controllers::{Controller, Headway, LlmAssisted};
+use crate::config::{LlmMode, ScenarioKind, Settings};
+use crate::controllers::{Controller, DispatchRequest, Headway, LlmAssisted};
 use crate::corridor::Corridor;
 use crate::knowledge::{build_query, keyword_search};
-use crate::llm::{Dispatcher, POLICY_HOLD_TARGETS, POLICY_MAX_HOLDS, Policy, TERMINALS, prompt_version};
+use crate::llm::{
+    Decision, DispatchResult, Dispatcher, POLICY_HOLD_TARGETS, POLICY_MAX_HOLDS, Policy, TERMINALS, prompt_version,
+    system_prompt, user_message,
+};
 use crate::rng::Rng;
 use crate::sim::Simulation;
 
@@ -30,6 +33,13 @@ pub enum Variant {
     /// Rules re-tuned from counterfactual diagnosis (see `Headway::tuned`), no LLM.
     TunedRules,
     Llm(LlmMode),
+    /// The judge itself as the policy setter: at each moment the LLM would be asked, play every option
+    /// out to the end of the run and apply the best. Slow, no LLM; an upper bound for what a policy
+    /// setter can gain over mode B, and the source of fine-tuning labels.
+    Judge,
+    /// Control arm: the most common judge label every time, whatever the telemetry says. A model that
+    /// does no better than this has learned the usual answer, not how to read the situation.
+    Constant,
 }
 
 impl Variant {
@@ -38,6 +48,8 @@ impl Variant {
             "a" | "static" => Some(Variant::Static),
             "b" | "rules" => Some(Variant::Rules),
             "b-tuned" | "rules-tuned" => Some(Variant::TunedRules),
+            "judge" | "oracle" => Some(Variant::Judge),
+            "constant" => Some(Variant::Constant),
             other => LlmMode::parse(other).map(Variant::Llm),
         }
     }
@@ -46,6 +58,8 @@ impl Variant {
             Variant::Static => "A static".into(),
             Variant::Rules => "B rules".into(),
             Variant::TunedRules => "B tuned rules".into(),
+            Variant::Judge => "J judge (rollouts)".into(),
+            Variant::Constant => "K constant answer".into(),
             Variant::Llm(m) => format!("C {}", prompt_version(m)),
         }
     }
@@ -60,6 +74,8 @@ pub struct RunMetrics {
     pub seed: u64,
     pub peak_wait_min: f64,
     pub mean_wait_min: f64,
+    /// Passenger-minutes spent waiting at stops or on held buses over the whole run (the judge's cost).
+    pub lost_passenger_min: f64,
     pub mean_headway_cv: f64,
     pub mean_bunched: f64,
     pub peak_waiting_over_20: usize,
@@ -76,7 +92,36 @@ pub struct RunMetrics {
     pub prompt_ms: Vec<u64>,
     pub output_ms: Vec<u64>,
     pub diagnoses: Vec<Diagnosis>,
+    #[serde(skip)]
+    pub labels: Vec<Label>,
+    pub scenario: String,
     pub wall_s: f64,
+}
+
+/// One judge decision: the state the LLM would have seen and every option's cost to the end of the run.
+#[derive(Clone, Debug, Serialize)]
+pub struct Label {
+    pub seed: u64,
+    pub clock: String,
+    pub scenario: String,
+    pub triggers: Vec<String>,
+    pub telemetry: Value,
+    pub regime: &'static str,
+    pub best: Candidate,
+    pub best_cost: f64,
+    pub default_cost: f64,
+    pub worst_cost: f64,
+    pub costs: Vec<(Candidate, f64)>,
+}
+
+impl Label {
+    /// The answer a policy-v3 model should give. Ollama writes keys in the order the schema serializes
+    /// them (alphabetical, serde_json's default map), so the training answer uses the same order.
+    pub fn answer(&self) -> String {
+        json!({"regime": self.regime, "hold": self.best.hold_target_pct, "max": self.best.max_hold_s,
+               "standby": self.best.standby, "move": self.best.mv, "mins": (JUDGE_WINDOW_S / 60.0) as i64})
+        .to_string()
+    }
 }
 
 // ------------------------------------------------------------------------------ diagnosis
@@ -87,6 +132,8 @@ pub struct Candidate {
     pub hold_target_pct: i64,
     pub max_hold_s: i64,
     pub standby: &'static str,
+    #[serde(rename = "move")]
+    pub mv: &'static str,
 }
 
 /// How an LLM policy decision compares with every alternative, played out from the same state.
@@ -102,6 +149,8 @@ pub struct Diagnosis {
     pub best: Candidate,
     pub best_cost: f64,
     pub worst_cost: f64,
+    /// Lowest cost of any option, before the tie-break (`best` may cost up to `judge_tie_tol()` more).
+    pub min_cost: f64,
     /// chosen − best, in passenger-minutes of waiting over the horizon (0 = optimal).
     pub regret: f64,
     /// chosen − defaults (negative = the LLM beat the default settings).
@@ -110,10 +159,29 @@ pub struct Diagnosis {
     pub telemetry: Value,
 }
 
-/// Counterfactual horizon: each candidate is played out for 15 simulated minutes.
-pub const HORIZON_S: usize = 900;
+/// How long the judge assumes a candidate policy stays in force before mode B's rules take over.
+pub const JUDGE_WINDOW_S: f64 = 600.0;
+/// Futures each candidate is played out against (common to all candidates, for a fair comparison).
+pub const JUDGE_FUTURES_DEFAULT: u64 = 4;
+/// Riders waiting longer than this count extra in the judge's cost (a health risk in the cold).
+pub const LONG_WAIT_S: f64 = 15.0 * 60.0;
 
-pub fn candidates(standby_available: usize) -> Vec<Candidate> {
+/// Futures per candidate (`JUDGE_FUTURES`, default 4). More futures, less chance of picking noise.
+pub fn judge_futures() -> u64 {
+    std::env::var("JUDGE_FUTURES").ok().and_then(|v| v.parse().ok()).filter(|&n| n > 0).unwrap_or(JUDGE_FUTURES_DEFAULT)
+}
+
+/// Options within this share of the best cost count as ties (`JUDGE_TIE_TOL`, default 0.01; 0 = plain argmin).
+pub fn judge_tie_tol() -> f64 {
+    std::env::var("JUDGE_TIE_TOL").ok().and_then(|v| v.parse().ok()).unwrap_or(0.01)
+}
+
+/// Extra weight per minute for riders waiting longer than [`LONG_WAIT_S`] (`JUDGE_LONG_WAIT_WEIGHT`, default 0).
+pub fn long_wait_weight() -> f64 {
+    std::env::var("JUDGE_LONG_WAIT_WEIGHT").ok().and_then(|v| v.parse().ok()).unwrap_or(0.0)
+}
+
+pub fn candidates(standby_available: usize, moves: &[&'static str]) -> Vec<Candidate> {
     let mut standby = vec!["NONE"];
     if standby_available > 0 {
         standby.extend(TERMINALS);
@@ -122,47 +190,143 @@ pub fn candidates(standby_available: usize) -> Vec<Candidate> {
     for &h in &POLICY_HOLD_TARGETS {
         for &m in &POLICY_MAX_HOLDS {
             for &s in &standby {
-                out.push(Candidate { hold_target_pct: h, max_hold_s: m, standby: s });
+                for &mv in moves {
+                    out.push(Candidate { hold_target_pct: h, max_hold_s: m, standby: s, mv });
+                }
             }
         }
     }
     out
 }
 
-/// Passenger-minutes lost over the horizon if `c` were in force from this state: riders waiting at
-/// stops plus riders sitting on buses that are being held. (Counting waiting alone rewards holding,
-/// because holds even out waits while delaying everyone on board.)
-pub fn rollout(sim: &Simulation, c: &Candidate) -> f64 {
+/// Passenger-minutes lost from this state to the end of the run if `c` were put in force now:
+/// riders waiting at stops plus riders sitting on buses that are being held. (Counting waiting alone
+/// rewards holding, because holds even out waits while delaying everyone on board.)
+///
+/// The candidate runs for [`JUDGE_WINDOW_S`], then mode B's rules (with their standby rule) run to
+/// the end. Scoring the whole rest of the run matters: a 15-minute horizon rewarded choices that
+/// only moved the cost past the horizon (results/2026-12-15-policy-v2-eval). Everything random that
+/// has not happened yet is redrawn from `future_seed`, so the judge cannot exploit knowing the future.
+pub fn rollout_full(sim: &Simulation, c: &Candidate, future_seed: u64) -> f64 {
     let mut s = sim.clone();
+    s.resample_future(future_seed);
     s.controller = Controller::Fixed { hold_target: c.hold_target_pct as f64 / 100.0, max_hold_s: c.max_hold_s as f64 };
     if c.standby != "NONE" {
         s.dispatch_standby(c.standby, "oracle", "counterfactual");
     }
-    let mut lost = 0usize;
-    for _ in 0..HORIZON_S {
-        s.step(1.0);
-        lost += s.waiting_now() + s.riders_on_held_buses();
+    if c.mv != "NONE" {
+        s.apply_move(c.mv);
     }
-    crate::r1(lost as f64 / 60.0)
+    let end = s.settings.sim_duration_min * 60.0;
+    let switch_at = s.t + JUDGE_WINDOW_S;
+    let mut switched = false;
+    let weight = long_wait_weight();
+    let mut lost = 0.0;
+    while s.t < end - 0.5 {
+        if !switched && s.t >= switch_at {
+            s.controller = Controller::Headway(Headway::new(true));
+            switched = true;
+        }
+        s.step(1.0);
+        lost += (s.waiting_now() + s.riders_on_held_buses()) as f64;
+        if weight > 0.0 {
+            lost += weight * s.waiting_longer_than(LONG_WAIT_S) as f64;
+        }
+    }
+    lost / 60.0
+}
+
+/// Every candidate's mean cost over [`JUDGE_FUTURES`] futures, from one state.
+#[derive(Clone, Debug)]
+pub struct Judgement {
+    pub options: Vec<Candidate>,
+    pub costs: Vec<f64>,
+    pub best: usize,
+}
+
+impl Judgement {
+    pub fn cost_of(&self, c: &Candidate) -> Option<f64> {
+        self.options.iter().position(|o| o == c).map(|i| self.costs[i])
+    }
+    pub fn best_cost(&self) -> f64 {
+        self.costs[self.best]
+    }
+}
+
+/// The answer the `constant` control arm always gives (the most common tie-broken judge label).
+pub const CONSTANT_CANDIDATE: Candidate =
+    Candidate { hold_target_pct: 60, max_hold_s: 60, standby: "NONE", mv: "NONE" };
+pub const DEFAULT_CANDIDATE: Candidate =
+    Candidate { hold_target_pct: 80, max_hold_s: 180, standby: "NONE", mv: "NONE" };
+
+/// Play every candidate out to the end of the run, in parallel on all CPU cores.
+pub fn judge(sim: &Simulation, moves: &[&'static str]) -> Judgement {
+    let moves = if moves.is_empty() { &["NONE"][..] } else { moves };
+    let options = candidates(sim.standby_available(), moves);
+    let futures = judge_futures();
+    let base_seed = sim.settings.seed.wrapping_mul(1_000_033) ^ ((sim.t as u64) << 16);
+    let jobs: Vec<(usize, u64)> =
+        (0..options.len()).flat_map(|i| (0..futures).map(move |f| (i, base_seed.wrapping_add(f)))).collect();
+    let threads = std::thread::available_parallelism().map_or(4, |n| n.get()).max(1);
+    let results: Vec<(usize, f64)> = std::thread::scope(|scope| {
+        let options = &options;
+        let handles: Vec<_> = jobs
+            .chunks(jobs.len().div_ceil(threads).max(1))
+            .map(|chunk| {
+                scope.spawn(move || {
+                    chunk.iter().map(|&(i, seed)| (i, rollout_full(sim, &options[i], seed))).collect::<Vec<_>>()
+                })
+            })
+            .collect();
+        handles.into_iter().flat_map(|h| h.join().expect("rollout thread")).collect()
+    });
+    let mut costs = vec![0.0; options.len()];
+    for (i, cost) in results {
+        costs[i] += cost / futures as f64;
+    }
+    let costs: Vec<f64> = costs.into_iter().map(crate::r1).collect();
+    let raw = costs.iter().copied().enumerate().min_by(|a, b| a.1.total_cmp(&b.1)).map_or(0, |(i, _)| i);
+    // Many options score within noise of each other; naming one of them at random gives labels a model
+    // cannot learn. Among options within `judge_tie_tol()` of the best, take the simplest: no standby
+    // release and no move unless clearly better, then the lightest holding.
+    let limit = costs[raw] * (1.0 + judge_tie_tol());
+    let best = (0..options.len())
+        .filter(|&i| costs[i] <= limit)
+        .min_by_key(|&i| {
+            let o = &options[i];
+            (o.standby != "NONE", o.mv != "NONE", o.hold_target_pct, o.max_hold_s)
+        })
+        .unwrap_or(raw);
+    Judgement { options, costs, best }
+}
+
+/// The regime a situation is in, from the simulation (used to label judge decisions).
+pub fn regime_of(sim: &Simulation) -> &'static str {
+    if sim.jam_active() {
+        "jam"
+    } else if sim.scenario.since_last_jam_end(sim.t).is_some_and(|s| s < 20.0 * 60.0) {
+        "recovery"
+    } else {
+        "normal"
+    }
 }
 
 /// Compare an LLM policy with all candidates from the current state.
-pub fn diagnose(sim: &Simulation, seed: u64, triggers: &[String], telemetry: &Value, p: &Policy) -> Diagnosis {
-    let options = candidates(sim.standby_available());
-    let costs: Vec<f64> = options.iter().map(|c| rollout(sim, c)).collect();
+pub fn diagnose(sim: &Simulation, seed: u64, request: &DispatchRequest, p: &Policy) -> Diagnosis {
+    let (triggers, telemetry) = (&request.triggers, &request.telemetry);
+    let j = judge(sim, &request.context.moves);
     let standby = ["NONE", TERMINALS[0], TERMINALS[1]].into_iter().find(|t| *t == p.standby).unwrap_or("NONE");
     let chosen = Candidate {
         hold_target_pct: p.hold_target_pct,
         max_hold_s: p.max_hold_s,
         standby: if sim.standby_available() > 0 { standby } else { "NONE" },
+        mv: request.context.moves.iter().copied().find(|m| *m == p.mv).unwrap_or("NONE"),
     };
-    let cost_of =
-        |c: &Candidate| options.iter().position(|o| o == c).map(|i| costs[i]).unwrap_or_else(|| rollout(sim, c));
-    let default = Candidate { hold_target_pct: 80, max_hold_s: 180, standby: "NONE" };
-    let (best_i, best_cost) =
-        costs.iter().copied().enumerate().min_by(|a, b| a.1.total_cmp(&b.1)).unwrap_or((0, f64::NAN));
-    let chosen_cost = cost_of(&chosen);
-    let default_cost = cost_of(&default);
+    let options = j.options.clone();
+    let costs = j.costs.clone();
+    let (best_i, best_cost) = (j.best, j.best_cost());
+    let chosen_cost = j.cost_of(&chosen).unwrap_or(f64::NAN);
+    let default_cost = j.cost_of(&DEFAULT_CANDIDATE).unwrap_or(f64::NAN);
     Diagnosis {
         seed,
         clock: sim.clock(),
@@ -174,6 +338,7 @@ pub fn diagnose(sim: &Simulation, seed: u64, triggers: &[String], telemetry: &Va
         best: options[best_i].clone(),
         best_cost,
         worst_cost: costs.iter().copied().fold(f64::MIN, f64::max),
+        min_cost: costs.iter().copied().fold(f64::MAX, f64::min),
         regret: crate::r1(chosen_cost - best_cost),
         vs_default: crate::r1(chosen_cost - default_cost),
         telemetry: telemetry.clone(),
@@ -199,20 +364,78 @@ pub async fn run_one(
         Variant::Llm(mode) => {
             Controller::Llm(LlmAssisted::new(true, mode, s.llm_cooldown_s, s.freeze_risk_wait_min, seed))
         }
+        // Same triggers, cooldown and telemetry as the compact policy prompt, so labels match its inputs.
+        Variant::Judge | Variant::Constant => {
+            Controller::Llm(LlmAssisted::new(true, LlmMode::PolicyV3, s.llm_cooldown_s, s.freeze_risk_wait_min, seed))
+        }
     };
     let mut sim = Simulation::new(s.clone(), corridor.clone(), controller);
     let steps = (s.sim_duration_min * 60.0) as usize;
-    let mut m = RunMetrics { variant: variant.name(), seed, ..Default::default() };
+    let mut m = RunMetrics { variant: variant.name(), seed, scenario: sim.scenario.summary(), ..Default::default() };
     let (mut cv_sum, mut bunched_sum, mut samples) = (0.0, 0.0, 0usize);
+    let mut lost = 0.0;
     let started = Instant::now();
 
     for t in 1..=steps {
         sim.step(1.0);
+        lost += (sim.waiting_now() + sim.riders_on_held_buses()) as f64;
         let request = match &mut sim.controller {
             Controller::Llm(l) => l.take_request(),
             _ => None,
         };
-        if let (Some(request), Some(d)) = (request, dispatcher) {
+        if let Some(request) = &request
+            && matches!(variant, Variant::Judge | Variant::Constant)
+        {
+            let regime = regime_of(&sim);
+            let best = if variant == Variant::Constant {
+                CONSTANT_CANDIDATE
+            } else {
+                let j = judge(&sim, &request.context.moves);
+                let best = j.options[j.best].clone();
+                m.labels.push(Label {
+                    seed,
+                    clock: sim.clock(),
+                    scenario: sim.scenario.summary(),
+                    triggers: request.triggers.clone(),
+                    telemetry: request.telemetry.clone(),
+                    regime,
+                    best: best.clone(),
+                    best_cost: j.best_cost(),
+                    default_cost: j.cost_of(&DEFAULT_CANDIDATE).unwrap_or(f64::NAN),
+                    worst_cost: j.costs.iter().copied().fold(f64::MIN, f64::max),
+                    costs: j.options.iter().zip(&j.costs).map(|(o, c)| (o.clone(), *c)).collect(),
+                });
+                best
+            };
+            let policy = Policy {
+                regime: regime.into(),
+                hold_target_pct: best.hold_target_pct,
+                max_hold_s: best.max_hold_s,
+                standby: best.standby.into(),
+                mv: best.mv.into(),
+                valid_min: (JUDGE_WINDOW_S / 60.0) as i64,
+            };
+            let result = DispatchResult {
+                decision: Some(Decision {
+                    assessment: "rollouts or constant".into(),
+                    actions: Vec::new(),
+                    policy: Some(policy),
+                }),
+                latency_ms: 0,
+                raw: String::new(),
+                error: None,
+                output_tokens: None,
+                prompt_tokens: None,
+                prompt_ms: None,
+                output_ms: None,
+            };
+            let mut controller = std::mem::take(&mut sim.controller);
+            if let Controller::Llm(l) = &mut controller {
+                l.deliver(&mut sim, request, &result, Vec::new());
+                m.interventions += 1;
+            }
+            sim.controller = controller;
+        } else if let (Some(request), Some(d)) = (request, dispatcher) {
             let rules = keyword_search(&build_query(&request.telemetry), 3);
             let result = d.decide(&request, &rules).await;
             m.latency_ms.push(result.latency_ms);
@@ -220,7 +443,7 @@ pub async fn run_one(
             m.prompt_ms.extend(result.prompt_ms);
             m.output_ms.extend(result.output_ms);
             if diagnose_decisions && let Some(policy) = result.decision.as_ref().and_then(|d| d.policy.as_ref()) {
-                m.diagnoses.push(diagnose(&sim, seed, &request.triggers, &request.telemetry, policy));
+                m.diagnoses.push(diagnose(&sim, seed, &request, policy));
             }
             if let Some(tokens) = result.output_tokens {
                 m.output_tokens.push(tokens);
@@ -255,7 +478,9 @@ pub async fn run_one(
     }
     let k = sim.kpis();
     m.peak_wait_min = sim.series.iter().map(|p| p.max_wait_min).fold(0.0, f64::max);
-    m.mean_wait_min = k.mean_wait_min;
+    // Unrounded: the KPI's one decimal is too coarse for paired comparisons.
+    m.mean_wait_min = sim.counters.total_wait_s / sim.counters.boarded.max(1) as f64 / 60.0;
+    m.lost_passenger_min = lost / 60.0;
     m.mean_headway_cv = crate::r2(cv_sum / samples.max(1) as f64);
     m.mean_bunched = crate::r2(bunched_sum / samples.max(1) as f64);
     m.delivered = k.delivered;
@@ -291,9 +516,10 @@ fn percentile(values: &[u64], p: f64) -> f64 {
 
 type Metric = (&'static str, fn(&RunMetrics) -> f64, bool); // (name, getter, lower is better)
 
-const METRICS: [Metric; 5] = [
+const METRICS: [Metric; 6] = [
     ("peak wait (min)", |r| r.peak_wait_min, true),
     ("mean wait (min)", |r| r.mean_wait_min, true),
+    ("passenger-min lost", |r| r.lost_passenger_min, true),
     ("mean headway CV", |r| r.mean_headway_cv, true),
     ("mean bunched buses", |r| r.mean_bunched, true),
     ("riders delivered", |r| r.delivered as f64, false),
@@ -304,14 +530,20 @@ pub fn summarize(runs: &[RunMetrics], variants: &[Variant], seeds: &[u64], setti
     let mut out = String::new();
     let _ = writeln!(
         out,
-        "Lockstep evaluation: {} seeds ({}..{}), {} min each, fleet {}, jam {}-{} min, model {}\n",
+        "Simulated stress test: synthetic traffic and passengers, not live Ulaanbaatar data.\n\nLockstep evaluation: {} seeds ({}..{}), {} min each, fleet {}, {}, model {}\n",
         seeds.len(),
         seeds.first().unwrap_or(&0),
         seeds.last().unwrap_or(&0),
         settings.sim_duration_min,
         settings.fleet_size,
-        settings.jam_start_min,
-        settings.jam_start_min + settings.jam_duration_min,
+        match settings.scenario {
+            ScenarioKind::Classic => format!(
+                "classic scenario (jam {}-{} min)",
+                settings.jam_start_min,
+                settings.jam_start_min + settings.jam_duration_min
+            ),
+            ScenarioKind::Varied => "varied scenarios (day, time and incidents drawn per seed)".to_string(),
+        },
         settings.llm_model
     );
     let of = |v: &Variant| runs.iter().filter(|r| r.variant == v.name()).collect::<Vec<_>>();
@@ -404,14 +636,14 @@ pub fn summarize_diagnoses(ds: &[&Diagnosis]) -> String {
     let share = |f: &dyn Fn(&Diagnosis) -> bool| 100.0 * ds.iter().filter(|d| f(d)).count() as f64 / n;
     let _ = writeln!(
         out,
-        "\n## Decision diagnosis ({} policy decisions, each played out against {} alternatives for {} simulated minutes)\n",
+        "\n## Decision diagnosis ({} policy decisions, each compared with every alternative, played out to the end of the run against {} redrawn futures)\n",
         ds.len(),
-        48,
-        HORIZON_S / 60
+        judge_futures()
     );
     let _ = writeln!(
         out,
-        "Cost = passenger-minutes lost over the horizon: waiting at stops plus riding on held buses (lower is better).\n"
+        "Cost = passenger-minutes lost from the decision to the end of the run: waiting at stops plus riding on held buses (lower is better). Each option runs {} min, then mode B's rules.\n",
+        JUDGE_WINDOW_S / 60.0
     );
     let _ = writeln!(out, "| Measure | Value |\n|---|---|");
     let _ = writeln!(out, "| mean regret vs best alternative | {:.1} passenger-min |", mean(&|d| d.regret));
@@ -518,6 +750,10 @@ pub async fn run_eval(
     if !diagnoses.is_empty() {
         summary.push_str(&summarize_diagnoses(&diagnoses));
     }
+    let labels: Vec<&Label> = runs.iter().flat_map(|r| r.labels.iter()).collect();
+    if !labels.is_empty() {
+        summary.push_str(&summarize_labels(&labels));
+    }
     if let Some(dir) = out_dir {
         let _ = std::fs::create_dir_all(dir);
         let _ = std::fs::write(dir.join("runs.json"), serde_json::to_string_pretty(&runs).unwrap_or_default());
@@ -534,8 +770,95 @@ pub async fn run_eval(
                 .collect();
             let _ = std::fs::write(dir.join("oracle.jsonl"), lines.join("\n") + "\n");
         }
+        let labels: Vec<&Label> = runs.iter().flat_map(|r| r.labels.iter()).collect();
+        if !labels.is_empty() {
+            let lines: Vec<String> = labels.iter().map(|l| serde_json::to_string(l).unwrap_or_default()).collect();
+            let _ = std::fs::write(dir.join("labels.jsonl"), lines.join("\n") + "\n");
+            // Chat-format fine-tuning data: exactly the messages a policy-v3 model sees, and the judge's answer.
+            let system = system_prompt(&settings, LlmMode::PolicyV3);
+            let chats: Vec<String> = labels
+                .iter()
+                .map(|l| {
+                    let rules = keyword_search(&build_query(&l.telemetry), 3);
+                    json!({"messages": [
+                        {"role": "system", "content": system},
+                        {"role": "user", "content": user_message(&l.telemetry, &rules)},
+                        {"role": "assistant", "content": l.answer()},
+                    ], "seed": l.seed, "clock": l.clock, "gain_vs_default": crate::r1(l.default_cost - l.best_cost)})
+                    .to_string()
+                })
+                .collect();
+            let _ = std::fs::write(dir.join("train.jsonl"), chats.join("\n") + "\n");
+        }
     }
     summary
+}
+
+/// What the judge chose, and how much it gained over the default settings at each decision.
+pub fn summarize_labels(ls: &[&Label]) -> String {
+    let mut out = String::new();
+    let n = ls.len().max(1) as f64;
+    let gain: Vec<f64> = ls.iter().map(|l| l.default_cost - l.best_cost).collect();
+    let _ = writeln!(
+        out,
+        "\n## Judge decisions ({} decisions; every option played to the end of the run against {} redrawn futures)\n",
+        ls.len(),
+        judge_futures()
+    );
+    let _ = writeln!(out, "| Measure | Value |\n|---|---|");
+    let _ =
+        writeln!(out, "| mean gain of best option over defaults | {:.1} passenger-min |", gain.iter().sum::<f64>() / n);
+    let _ = writeln!(
+        out,
+        "| defaults within 1% of best | {:.0}% |",
+        100.0 * ls.iter().filter(|l| l.default_cost - l.best_cost <= 0.01 * l.best_cost.max(1.0)).count() as f64 / n
+    );
+    let _ = writeln!(
+        out,
+        "| mean spread best to worst option | {:.1} passenger-min |",
+        ls.iter().map(|l| l.worst_cost - l.best_cost).sum::<f64>() / n
+    );
+    let with_standby: Vec<&&Label> = ls.iter().filter(|l| l.costs.iter().any(|(c, _)| c.standby != "NONE")).collect();
+    let _ = writeln!(
+        out,
+        "| best released a standby bus | {} of {} decisions where one was available |",
+        with_standby.iter().filter(|l| l.best.standby != "NONE").count(),
+        with_standby.len()
+    );
+    for mv in ["SHORT_TURN", "EXPRESS"] {
+        let offered = ls.iter().filter(|l| l.costs.iter().any(|(c, _)| c.mv == mv)).count();
+        let chosen = ls.iter().filter(|l| l.best.mv == mv).count();
+        let _ = writeln!(out, "| best used {mv} | {chosen} of {offered} decisions where it was possible |");
+    }
+    let _ = writeln!(out, "\nBest settings, counts (hold target rows, max hold columns):\n");
+    let _ = writeln!(out, "| hold \\ max | {} |", POLICY_MAX_HOLDS.map(|m| format!("{m} s")).join(" | "));
+    let _ = writeln!(out, "|---|{}", "---|".repeat(POLICY_MAX_HOLDS.len()));
+    for &h in &POLICY_HOLD_TARGETS {
+        let cells: Vec<String> = POLICY_MAX_HOLDS
+            .iter()
+            .map(|&m| ls.iter().filter(|l| l.best.hold_target_pct == h && l.best.max_hold_s == m).count().to_string())
+            .collect();
+        let _ = writeln!(out, "| {h}% | {} |", cells.join(" | "));
+    }
+    let _ = writeln!(
+        out,
+        "\nBy regime:\n\n| Regime | decisions | mean gain over defaults | best kept defaults |\n|---|---|---|---|"
+    );
+    for regime in ["normal", "jam", "recovery"] {
+        let rs: Vec<&&Label> = ls.iter().filter(|l| l.regime == regime).collect();
+        if rs.is_empty() {
+            continue;
+        }
+        let k = rs.len() as f64;
+        let _ = writeln!(
+            out,
+            "| {regime} | {} | {:.1} | {:.0}% |",
+            rs.len(),
+            rs.iter().map(|l| l.default_cost - l.best_cost).sum::<f64>() / k,
+            100.0 * rs.iter().filter(|l| l.best == DEFAULT_CANDIDATE).count() as f64 / k
+        );
+    }
+    out
 }
 
 #[cfg(test)]

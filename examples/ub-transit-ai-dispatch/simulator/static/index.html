@@ -52,6 +52,7 @@
   .seg button[aria-pressed="true"] { background: var(--text); color: var(--surface); }
   .status { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--text-2); }
   .status b { color: var(--text); font-weight: 600; }
+  .sim-note { font-size: 14px; font-weight: 600; }
   .status .alert { color: var(--critical); font-weight: 600; }
 
   /* Verdict */
@@ -134,6 +135,7 @@
     <div class="titles">
       <h1 data-i18n="title"></h1>
       <p class="muted" data-i18n="subtitle"></p>
+      <p class="sim-note" data-i18n="simNote"></p>
     </div>
     <div class="controls">
       <div class="seg" role="group" aria-label="Language">
@@ -226,6 +228,7 @@
 const I18N = {
   en: {
     title: "Peace Avenue buses at −30 °C",
+    simNote: "Simulated stress test. Not live Ulaanbaatar traffic or bus data.",
     subtitle: "A simulated morning rush in Ulaanbaatar. Same passengers, same traffic jam, three ways to dispatch the buses.",
     verdictHead: "Which method is working best?", lead: "Right now, ",
     whyBunch: "Why buses bunch: a bus that falls behind finds more people waiting, so it stops longer and falls further behind, while the bus after it catches up. Soon buses travel in groups and stops wait a long time.",
@@ -279,7 +282,7 @@ const I18N = {
     policySet: "Set policy ({regime}): hold each bus until the one ahead is {t}% of the target gap away, at most {m} s, for {v} min",
     regime_normal: "normal", regime_jam: "traffic jam", regime_recovery: "recovery after a jam",
     placebo: "Control run: random settings, no AI",
-    trigJam: "traffic jam", trigBunch: "{n} buses bunched", trigCv: "uneven spacing (CV {v})", trigWait: "longest wait {v} min",
+    trigJam: "traffic jam", trigBunch: "{n} buses bunched", trigCv: "uneven spacing (CV {v})", trigWait: "longest wait {v} min", trigCrowd: "crowd at a stop", trigUsualJam: "usual jam time in {v} min",
     evStandby: "Standby bus {bus} entered service at {stop} ({src})",
     evTurn: "Bus {bus} turned back at {stop}, {n} riders changed bus",
     srcRule: "rule", srcFallback: "rule, AI unavailable", srcLlm: "AI",
@@ -295,6 +298,7 @@ const I18N = {
   },
   mn: {
     title: "Энх тайвны өргөн чөлөөний автобус, −30 °C",
+    simNote: "Загварчилсан туршилт. Улаанбаатарын бодит цагийн замын хөдөлгөөн, автобусны өгөгдөл биш.",
     subtitle: "Улаанбаатарын өглөөний оргил цагийн загварчлал. Ижил зорчигч, ижил түгжрэл, автобус зохицуулах гурван арга.",
     verdictHead: "Аль арга хамгийн сайн ажиллаж байна вэ?", lead: "Одоогоор ",
     whyBunch: "Автобус яагаад бөөгнөрдөг вэ: хоцорсон автобусыг буудал бүрт илүү олон хүн хүлээж байдаг тул удаан зогсож, улам хоцордог. Харин араас нь яваа автобус гүйцэж ирдэг. Удалгүй автобусууд бөөнөөрөө явж, буудлууд удаан хүлээнэ.",
@@ -348,7 +352,7 @@ const I18N = {
     policySet: "Бодлого ({regime}): урд автобус зорилтот зайн {t}% хүртэл холдтол автобус бүрийг хүлээлгэнэ, дээд тал нь {m} сек, {v} минутын турш",
     regime_normal: "хэвийн", regime_jam: "түгжрэл", regime_recovery: "түгжрэлийн дараах сэргэлт",
     placebo: "Хяналтын туршилт: санамсаргүй тохиргоо, хиймэл оюунгүй",
-    trigJam: "түгжрэл", trigBunch: "{n} автобус бөөгнөрсөн", trigCv: "жигд бус зай (CV {v})", trigWait: "хамгийн урт хүлээлт {v} мин",
+    trigJam: "түгжрэл", trigBunch: "{n} автобус бөөгнөрсөн", trigCv: "жигд бус зай (CV {v})", trigWait: "хамгийн урт хүлээлт {v} мин", trigCrowd: "буудалд хүн олширсон", trigUsualJam: "ердийн түгжрэлийн цаг {v} минутын дараа",
     evStandby: "{bus} нөөц автобус {stop} буудлаас үйлчилгээнд гарсан ({src})",
     evTurn: "{bus} автобус {stop} буудал дээр эргэж буцсан, {n} зорчигч автобус сольсон",
     srcRule: "дүрэм", srcFallback: "дүрэм, хиймэл оюун ажиллахгүй", srcLlm: "хиймэл оюун",
@@ -673,6 +677,8 @@ function trigText(tr) {
   if ((m = tr.match(/^(\d+) buses bunched$/))) return t("trigBunch", { n: m[1] });
   if ((m = tr.match(/^headway CV ([\d.]+)$/))) return t("trigCv", { v: m[1] });
   if ((m = tr.match(/^longest wait ([\d.]+) min$/))) return t("trigWait", { v: m[1] });
+  if (tr === "crowd at a stop") return t("trigCrowd");
+  if ((m = tr.match(/^usual jam window opens in (\d+) min$/))) return t("trigUsualJam", { v: m[1] });
   return tr;
 }
 function actionText(a) {

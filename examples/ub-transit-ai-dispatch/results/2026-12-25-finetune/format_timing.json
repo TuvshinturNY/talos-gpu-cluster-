@@ -1,0 +1,8 @@
+{
+ "dispatch-ft-v3 format=True": 6.88,
+ "dispatch-ft-v3 format=False": 6.73,
+ "qwen3-1.7b-base format=True": 13.35,
+ "qwen3-1.7b-base format=False": 6.64,
+ "qwen3:4b-instruct-2507-q4_K_M format=True": 14.75,
+ "qwen3:4b-instruct-2507-q4_K_M format=False": 9.52
+}

@@ -28,7 +28,8 @@ Mode B is included on purpose. The fair question for an LLM controller isn't "is
 | Officers' Palace | Офицеруудын ордон |
 
 > Passenger rates, the jam, the -30 °C effects, the 20-minute "freeze-risk" threshold and the dispatcher playbook are
-> illustrative. None of it is data from Ulaanbaatar's bus operator, and the threshold is not a medical guideline.
+> illustrative. None of it is live or recorded Ulaanbaatar data, and the threshold is not a medical guideline. Every
+> result in this folder is a **simulated stress test**; [DATA.md](DATA.md) lists each input and its source.
 > Route geometry: © OpenStreetMap contributors (ODbL), driving route computed with OSRM; see
 > [`simulator/src/route.rs`](simulator/src/route.rs).
 
@@ -330,7 +331,9 @@ All settings are environment variables, set in the [ConfigMap](k8s/simulator-dep
 simulator/
   src/corridor.rs     stops (OpenStreetMap), distances along the road, loop geometry
   src/route.rs        the road path, 222 points (OSRM over OpenStreetMap, ODbL)
+  src/scenario.rs     synthetic days: time slots, traffic patterns, random jams and crowds
   src/sim.rs          simulation engine and KPIs
+  src/eval.rs         multi-seed evaluation, full-run judge, fine-tuning labels
   src/controllers.rs  modes A/B/C, action validator
   src/llm.rs          Ollama client, prompt, schema
   src/knowledge.rs    playbook, CPU embeddings, pgvector, audit log
@@ -340,6 +343,9 @@ simulator/
   static/vendor/      Leaflet 1.9.4 and its license
   tests/behaviour.rs  behavioural tests (bunching, rule benefit, validation, fallback)
   Dockerfile          rust:1-slim build → distroless/cc runtime
+finetune/             LoRA fine-tuning of Qwen3-1.7B on judge labels
+results/              dated evaluation results
+DATA.md               where each input comes from (what is real, what is synthetic)
 k8s/                  namespace, postgres-pgvector, simulator, kustomization (base)
 overlays/external-ollama/  use an Ollama outside the cluster (hybrid mode)
 ```

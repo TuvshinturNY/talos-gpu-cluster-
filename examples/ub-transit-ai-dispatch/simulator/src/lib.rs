@@ -14,6 +14,7 @@ pub mod llm;
 pub mod rng;
 pub mod route;
 pub mod runner;
+pub mod scenario;
 pub mod server;
 pub mod sim;
 

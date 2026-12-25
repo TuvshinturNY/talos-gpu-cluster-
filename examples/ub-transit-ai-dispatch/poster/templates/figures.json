@@ -1,0 +1,32 @@
+{
+  "headline": "A fine-tuned 1.7B model beats the untouched models, but not simple rules",
+  "closing": "On 40 further days the model lost to the rules on peak wait: {{ci:confirmation:ft:rules:peak}} min, {{wtl:confirmation:ft:rules:peak}}. See the confirmation chart.",
+  "confirm_headline": "Confirmation: same frozen model, and its peak waits are worse than the rules",
+  "confirm_closing": "Run once with the same frozen model as the headline test, and reported whatever it showed.",
+  "boxes": [
+    {"title": "1. Rule baseline", "sub": "Live. No model.", "lines": [
+      "Hold a bus until the one ahead is 80% of the",
+      "target headway away, for 3 minutes at most",
+      "Send a standby bus into any gap wider than",
+      "2.2 target headways",
+      "Takes over whenever the model is slow or",
+      "unavailable"]},
+    {"title": "2. Judge", "sub": "Offline teacher. Not a live option.", "lines": [
+      "At each decision, plays up to 144 options to",
+      "the end of the day, against 8 redrawn futures",
+      "Holding, standby release, short-turn, express",
+      "Near-ties (within 1%) go to the simplest option",
+      "5,633 labelled decisions from 300 synthetic days",
+      "Beats the rules on total passenger time:",
+      "{{ci:test:judge:rules:lost}} min, {{wtl:test:judge:rules:lost}} days"]},
+    {"title": "3. Constrained small model", "sub": "Live on a desktop GPU.", "accent": true, "lines": [
+      "Qwen3-1.7B, LoRA on 3,099 standby/move decisions",
+      "A JSON schema allows only options valid right now",
+      "{{ms:ft}} ms per decision (median)",
+      "Export: merge, llama.cpp to GGUF q8_0, Ollama",
+      "Windows: Ollama could not import safetensors,",
+      "so convert to GGUF first",
+      "Against the rules on total passenger time:",
+      "{{ci:test:ft:rules:lost}} min, not significant"]}
+  ]
+}

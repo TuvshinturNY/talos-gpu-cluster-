@@ -1,0 +1,4 @@
+held-out scenario seeds: [1005, 1037, 1089, 1111, 1116, 1129, 1133, 1149, 1246, 1282, 1289, 1293, 1294, 1297]
+3891 train / 272 held out; tokens p50 920, max 1101
+before training: held-out loss 3.334, exact answers 0%
+after training: held-out loss 0.078, exact answers 28%

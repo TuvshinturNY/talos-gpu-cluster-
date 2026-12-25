@@ -18,6 +18,9 @@ pub enum LlmMode {
     Policy,
     /// Policy with a compact answer (no free text) and guidance taken from counterfactual diagnosis.
     PolicyV2,
+    /// Compact answer like v2, no diagnosis evidence; the telemetry carries incidents and the day/time
+    /// traffic-pattern knowledge base. The target format for fine-tuning on judge labels.
+    PolicyV3,
     /// Control arm for evaluation: random parameter changes at the same moments, no LLM.
     Placebo,
 }
@@ -29,6 +32,7 @@ impl LlmMode {
             "actions" | "actions-v2" => Some(LlmMode::Actions),
             "policy" | "policy-v1" => Some(LlmMode::Policy),
             "policy-v2" => Some(LlmMode::PolicyV2),
+            "policy-v3" => Some(LlmMode::PolicyV3),
             "placebo" => Some(LlmMode::Placebo),
             _ => None,
         }
@@ -39,6 +43,7 @@ impl LlmMode {
             LlmMode::Actions => "actions",
             LlmMode::Policy => "policy",
             LlmMode::PolicyV2 => "policy-v2",
+            LlmMode::PolicyV3 => "policy-v3",
             LlmMode::Placebo => "placebo",
         }
     }
@@ -50,12 +55,33 @@ impl fmt::Display for LlmMode {
     }
 }
 
+/// Which scenario a run plays (see `scenario`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ScenarioKind {
+    /// Monday 07:30 with one scheduled jam: the original demo.
+    Classic,
+    /// Day, time, recurring patterns and random incidents drawn from the seed.
+    Varied,
+}
+
+impl ScenarioKind {
+    pub fn parse(s: &str) -> Option<Self> {
+        match s.trim().to_ascii_lowercase().as_str() {
+            "classic" => Some(ScenarioKind::Classic),
+            "varied" => Some(ScenarioKind::Varied),
+            _ => None,
+        }
+    }
+}
+
 #[derive(Clone)]
 pub struct Settings {
     // Simulation
     pub sim_speed: f64,        // simulated seconds per wall-clock second
     pub sim_duration_min: f64, // the run restarts after this many simulated minutes
     pub seed: u64,             // same seed for every mode: identical passenger arrivals
+    pub scenario: ScenarioKind,
     pub outside_temp_c: f64,
     pub fleet_size: usize,
     pub standby_buses: usize,
@@ -97,6 +123,7 @@ impl Default for Settings {
             sim_speed: 20.0,
             sim_duration_min: 90.0,
             seed: 42,
+            scenario: ScenarioKind::Classic,
             outside_temp_c: -30.0,
             fleet_size: 16,
             standby_buses: 2,
@@ -155,6 +182,7 @@ impl Settings {
             sim_speed: parse("SIM_SPEED", d.sim_speed),
             sim_duration_min: parse("SIM_DURATION_MIN", d.sim_duration_min),
             seed: parse("SIM_SEED", d.seed),
+            scenario: env::var("SCENARIO").ok().and_then(|v| ScenarioKind::parse(&v)).unwrap_or(d.scenario),
             outside_temp_c: parse("OUTSIDE_TEMP_C", d.outside_temp_c),
             fleet_size: parse("FLEET_SIZE", d.fleet_size),
             standby_buses: parse("STANDBY_BUSES", d.standby_buses),

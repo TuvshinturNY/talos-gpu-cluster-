@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1680 560" width="1680" height="560" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img"><title>From rules to judge to a small constrained model</title><desc>Three boxes: rule baseline, offline judge, constrained fine-tuned model. Simulated stress test.</desc>
+<rect width="1680" height="560" fill="#ffffff"/>
+<text x="40.0" y="52.0" font-size="28" fill="#191919" text-anchor="start" font-weight="600">Rules set the bar, a judge makes the labels, a small model learns them</text>
+<text x="40.0" y="86.0" font-size="18" fill="#5c5c5c" text-anchor="start" font-weight="400">Simulated stress test: every day, passenger and traffic jam below is synthetic.</text>
+<rect x="40" y="120" width="480" height="372" rx="10" fill="#ffffff" stroke="#8a8a8a" stroke-width="2.5"/>
+<text x="66.0" y="164.0" font-size="23" fill="#191919" text-anchor="start" font-weight="600">1. Rule baseline</text>
+<text x="66.0" y="192.0" font-size="16" fill="#5c5c5c" text-anchor="start" font-weight="400">Live. No model.</text>
+<line x1="66.0" y1="210.0" x2="494.0" y2="210.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="66.0" y="242.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Hold a bus until the one ahead is 80% of the</text>
+<text x="66.0" y="272.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">target headway away, for 3 minutes at most</text>
+<text x="66.0" y="302.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Send a standby bus into any gap wider than</text>
+<text x="66.0" y="332.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">2.2 target headways</text>
+<text x="66.0" y="362.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Takes over whenever the model is slow or</text>
+<text x="66.0" y="392.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">unavailable</text>
+<line x1="530.0" y1="306.0" x2="582.0" y2="306.0" stroke="#191919" stroke-width="2.5" />
+<path d="M580 298.0l14 8l-14 8z" fill="#191919"/>
+<text x="560.0" y="288.0" font-size="15" fill="#5c5c5c" text-anchor="middle" font-weight="400">bar to</text>
+<text x="560.0" y="336.0" font-size="15" fill="#5c5c5c" text-anchor="middle" font-weight="400">beat</text>
+<rect x="600" y="120" width="480" height="372" rx="10" fill="#ffffff" stroke="#8a8a8a" stroke-width="2.5"/>
+<text x="626.0" y="164.0" font-size="23" fill="#191919" text-anchor="start" font-weight="600">2. Judge</text>
+<text x="626.0" y="192.0" font-size="16" fill="#5c5c5c" text-anchor="start" font-weight="400">Offline teacher. Not a live option.</text>
+<line x1="626.0" y1="210.0" x2="1054.0" y2="210.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="626.0" y="242.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">At each decision, plays up to 144 options to</text>
+<text x="626.0" y="272.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">the end of the day, against 8 redrawn futures</text>
+<text x="626.0" y="302.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Holding, standby release, short-turn, express</text>
+<text x="626.0" y="332.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Near-ties (within 1%) go to the simplest option</text>
+<text x="626.0" y="362.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">5,633 labelled decisions from 300 synthetic days</text>
+<text x="626.0" y="392.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Beats the rules on total passenger time:</text>
+<text x="626.0" y="422.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">−370 [−481, −259] min, 19–0–1 days</text>
+<line x1="1090.0" y1="306.0" x2="1142.0" y2="306.0" stroke="#191919" stroke-width="2.5" />
+<path d="M1140 298.0l14 8l-14 8z" fill="#191919"/>
+<text x="1120.0" y="288.0" font-size="15" fill="#5c5c5c" text-anchor="middle" font-weight="400">labels</text>
+<rect x="1160" y="120" width="480" height="372" rx="10" fill="#ffffff" stroke="#257de0" stroke-width="2.5"/>
+<text x="1186.0" y="164.0" font-size="23" fill="#191919" text-anchor="start" font-weight="600">3. Constrained small model</text>
+<text x="1186.0" y="192.0" font-size="16" fill="#5c5c5c" text-anchor="start" font-weight="400">Live on a desktop GPU.</text>
+<line x1="1186.0" y1="210.0" x2="1614.0" y2="210.0" stroke="#d9d9d9" stroke-width="1.0" />
+<text x="1186.0" y="242.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Qwen3-1.7B, LoRA on 3,099 standby/move decisions</text>
+<text x="1186.0" y="272.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">A JSON schema allows only options valid right now</text>
+<text x="1186.0" y="302.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">361 ms per decision (median)</text>
+<text x="1186.0" y="332.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Export: merge, llama.cpp to GGUF q8_0, Ollama</text>
+<text x="1186.0" y="362.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Windows: Ollama could not import safetensors,</text>
+<text x="1186.0" y="392.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">so convert to GGUF first</text>
+<text x="1186.0" y="422.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">Against the rules on total passenger time:</text>
+<text x="1186.0" y="452.0" font-size="17" fill="#191919" text-anchor="start" font-weight="400">−121 [−316, +89] min, not significant</text>
+<text x="40.0" y="532.0" font-size="15" fill="#5c5c5c" text-anchor="start" font-weight="400">All three run on one PC: RTX 2070 SUPER (8 GB), 16 GB RAM, Windows 11.</text>
+</svg>

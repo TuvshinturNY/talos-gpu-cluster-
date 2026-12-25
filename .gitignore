@@ -17,3 +17,14 @@ target/
 *.iso
 *.raw
 *.raw.xz
+
+# Fine-tuning: generated data and extra build dirs
+examples/ub-transit-ai-dispatch/finetune/data/
+examples/ub-transit-ai-dispatch/simulator/target-*/
+
+# Python caches
+__pycache__/
+
+# Personal draft, not for the repo
+examples/ub-transit-ai-dispatch/poster/linkedin-draft.md
+examples/ub-transit-ai-dispatch/poster/templates/linkedin-draft.md

@@ -57,6 +57,10 @@ impl Action {
     }
 }
 
+fn no_move() -> String {
+    "NONE".into()
+}
+
 /// Policy-mode answer: parameters for the rule controller, plus an optional standby release.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Policy {
@@ -64,6 +68,9 @@ pub struct Policy {
     pub hold_target_pct: i64,
     pub max_hold_s: i64,
     pub standby: String, // "NONE" or a terminal key
+    /// policy-v3: "NONE", "SHORT_TURN" or "EXPRESS"; the rule picks the bus.
+    #[serde(default = "no_move", rename = "move")]
+    pub mv: String,
     pub valid_min: i64,
 }
 
@@ -93,6 +100,8 @@ pub struct RequestContext {
     pub mode: LlmMode,
     pub bus_ids: Vec<String>,
     pub standby_available: usize,
+    /// Moves possible right now (policy-v3).
+    pub moves: Vec<&'static str>,
 }
 
 pub const TERMINALS: [&str; 2] = ["TAVAN_SHAR", "OFFICERS_PALACE"];
@@ -108,6 +117,7 @@ pub fn prompt_version(mode: LlmMode) -> &'static str {
         LlmMode::Actions => "actions-v2",
         LlmMode::Policy => "policy-v1",
         LlmMode::PolicyV2 => "policy-v2",
+        LlmMode::PolicyV3 => "policy-v3",
         LlmMode::Placebo => "placebo",
     }
 }
@@ -228,12 +238,21 @@ pub fn policy_v2_schema(ctx: &RequestContext) -> Value {
     })
 }
 
+/// Policy-v3 schema: v2 plus a move, offered only when a bus fits it right now.
+pub fn policy_v3_schema(ctx: &RequestContext) -> Value {
+    let mut s = policy_v2_schema(ctx);
+    let moves: Vec<&str> = if ctx.moves.is_empty() { vec!["NONE"] } else { ctx.moves.clone() };
+    s["properties"]["move"] = json!({"type": "string", "enum": moves});
+    s["required"] = json!(["regime", "hold", "max", "standby", "move", "mins"]);
+    s
+}
 pub fn schema_for(ctx: &RequestContext) -> Value {
     match ctx.mode {
         LlmMode::ActionsV1 | LlmMode::Placebo => decision_schema(),
         LlmMode::Actions => actions_schema(ctx),
         LlmMode::Policy => policy_schema(ctx),
         LlmMode::PolicyV2 => policy_v2_schema(ctx),
+        LlmMode::PolicyV3 => policy_v3_schema(ctx),
     }
 }
 
@@ -328,12 +347,33 @@ regime: normal, jam or recovery, describing the current situation. mins: how lon
 Waits over {freeze} minutes at this temperature are a health risk.
 Answer with one line of compact JSON, no line breaks.";
 
+/// Policy-v3: no evidence from the short-horizon diagnosis (it was biased). The telemetry now carries
+/// today's incidents and the day/time traffic-pattern knowledge base, so the model can prepare for
+/// what usually happens next. This is the prompt that judge labels are written for (`train.jsonl`).
+pub const SYSTEM_PROMPT_POLICY_V3: &str = "\
+You set the dispatch policy for a simulated bus route along Peace Avenue, Ulaanbaatar, at {temp} °C.
+
+A rule controller acts every second. At each stop it holds a bus until the bus ahead is at least `hold` percent \
+of the target headway away, but never longer than `max` seconds. Holding evens out waits at stops, but it delays \
+every rider on the held bus. Your settings stay in force for `mins` minutes, then revert to hold 80, max 180.
+standby: put one standby bus into service now at a terminal, or NONE. Standby buses are scarce and cannot be recalled.
+move: SHORT_TURN turns the last bus of the largest bunch back at its next stop to fill the other direction (its riders \
+change buses); EXPRESS lets the lead bus of the largest bunch skip its next stops; NONE otherwise. Only moves that \
+fit right now are offered.
+
+The telemetry lists what is happening now (incidents_now) and what usually happens on this day and hour \
+(usual_next_hour, with how often it happens). Prepare for it: a jam bunches the buses behind it and later leaves a \
+gap in the other direction; a crowd at a stop needs capacity there.
+regime: normal, jam or recovery. Waits over {freeze} minutes at this temperature are a health risk.
+Answer with one line of compact JSON, no line breaks.";
+
 pub fn system_prompt(settings: &Settings, mode: LlmMode) -> String {
     let template = match mode {
         LlmMode::ActionsV1 | LlmMode::Placebo => SYSTEM_PROMPT,
         LlmMode::Actions => SYSTEM_PROMPT_ACTIONS_V2,
         LlmMode::Policy => SYSTEM_PROMPT_POLICY,
         LlmMode::PolicyV2 => SYSTEM_PROMPT_POLICY_V2,
+        LlmMode::PolicyV3 => SYSTEM_PROMPT_POLICY_V3,
     };
     template
         .replace("{temp}", &format!("{:.0}", settings.outside_temp_c))
@@ -390,10 +430,11 @@ pub fn parse_decision(content: &str, mode: LlmMode) -> Result<Decision, String> 
                 max_hold_s: int("d_max_hold_s")?,
                 standby: data["e_standby"].as_str().unwrap_or("NONE").to_string(),
                 valid_min: int("f_valid_min")?,
+                mv: "NONE".into(),
             };
             Ok(Decision { assessment: text("a_why"), actions: Vec::new(), policy: Some(policy) })
         }
-        LlmMode::PolicyV2 => {
+        LlmMode::PolicyV2 | LlmMode::PolicyV3 => {
             let int = |key: &str| data[key].as_i64().ok_or_else(|| format!("missing {key}"));
             let policy = Policy {
                 regime: data["regime"].as_str().ok_or("missing regime")?.to_string(),
@@ -401,6 +442,7 @@ pub fn parse_decision(content: &str, mode: LlmMode) -> Result<Decision, String> 
                 max_hold_s: int("max")?,
                 standby: data["standby"].as_str().unwrap_or("NONE").to_string(),
                 valid_min: int("mins")?,
+                mv: data["move"].as_str().unwrap_or("NONE").to_string(),
             };
             Ok(Decision { assessment: String::new(), actions: Vec::new(), policy: Some(policy) })
         }
@@ -439,7 +481,7 @@ impl Dispatcher {
         // With keep_alive -1 it grew to about 12 GB on a 16 GB machine during a 120-run evaluation.
         let num_predict = match mode {
             LlmMode::Policy => 160,
-            LlmMode::PolicyV2 => 64,
+            LlmMode::PolicyV2 | LlmMode::PolicyV3 => 64,
             LlmMode::Actions => 220,
             _ => 512,
         };
@@ -524,7 +566,12 @@ mod tests {
     use super::*;
 
     fn ctx(mode: LlmMode, standby: usize) -> RequestContext {
-        RequestContext { mode, bus_ids: vec!["B01".into(), "B02".into()], standby_available: standby }
+        RequestContext {
+            mode,
+            bus_ids: vec!["B01".into(), "B02".into()],
+            standby_available: standby,
+            moves: vec!["NONE"],
+        }
     }
 
     #[test]

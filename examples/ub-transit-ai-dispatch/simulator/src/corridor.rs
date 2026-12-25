@@ -65,7 +65,8 @@ pub const STOPS: [Stop; 8] = [
 pub const JAM_FROM_STOP: &str = "SAPPORO";
 pub const JAM_TO_STOP: &str = "10TH_KHOROOLOL";
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
 pub enum Dir {
     East,
     West,

@@ -1,12 +1,13 @@
 //! `ub-transit-sim`            serve the dashboard and API (default)
 //! `ub-transit-sim compare`    run all modes headless for one full run and print a table
-//! `ub-transit-sim eval [--seeds N] [--first-seed S] [--variants b,actions-v1,actions,policy,placebo] [--out DIR] [--diagnose]`
+//! `ub-transit-sim eval [--seeds N] [--first-seed S] [--variants b,judge,policy-v3,...] [--scenario classic|varied]
+//!                     [--out DIR] [--diagnose]`
 //!                             lockstep multi-seed evaluation against Ollama (see `eval.rs`)
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use ub_transit_sim::config::Settings;
+use ub_transit_sim::config::{ScenarioKind, Settings};
 use ub_transit_sim::corridor::Corridor;
 use ub_transit_sim::eval::{Variant, run_eval};
 use ub_transit_sim::runner::{MODES, build_sims};
@@ -41,7 +42,11 @@ async fn main() {
             let out = flag("--out").map(PathBuf::from);
             let seeds: Vec<u64> = (first..first + n).collect();
             let diagnose = args.iter().any(|a| a == "--diagnose");
-            let summary = run_eval(settings, seeds, variants, out.as_deref(), diagnose).await;
+            let mut s = (*settings).clone();
+            if let Some(kind) = flag("--scenario").and_then(|v| ScenarioKind::parse(&v)) {
+                s.scenario = kind;
+            }
+            let summary = run_eval(Arc::new(s), seeds, variants, out.as_deref(), diagnose).await;
             println!("\n{summary}");
             return;
         }

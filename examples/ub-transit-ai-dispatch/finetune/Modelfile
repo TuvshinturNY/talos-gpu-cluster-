@@ -1,0 +1,18 @@
+# Imports the fine-tuned model (converted to GGUF) into Ollama. The template must match train_lora.py's render():
+# ChatML with an empty think block, so the model answers directly.
+FROM ./dispatch-ft-q8_0.gguf
+
+TEMPLATE """<|im_start|>system
+{{ .System }}<|im_end|>
+<|im_start|>user
+{{ .Prompt }}<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+
+PARAMETER stop "<|im_end|>"
+PARAMETER temperature 0
+PARAMETER num_ctx 4096

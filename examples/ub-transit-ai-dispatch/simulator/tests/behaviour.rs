@@ -120,7 +120,12 @@ fn deliver(sim: &mut Simulation, result: DispatchResult) -> ub_transit_sim::cont
         telemetry: sim.telemetry(&["test".into()]),
         requested_at_s: sim.t,
         triggers: vec!["test".into()],
-        context: RequestContext { mode: LlmMode::ActionsV1, bus_ids: vec![], standby_available: 0 },
+        context: RequestContext {
+            mode: LlmMode::ActionsV1,
+            bus_ids: vec![],
+            standby_available: 0,
+            moves: vec!["NONE"],
+        },
     };
     let mut controller = std::mem::take(&mut sim.controller);
     let entry = match &mut controller {
@@ -230,7 +235,12 @@ fn deliver_policy(sim: &mut Simulation, policy: Policy) -> ub_transit_sim::contr
         telemetry: sim.telemetry_v2(&["test".into()], false, serde_json::json!({})),
         requested_at_s: sim.t,
         triggers: vec!["test".into()],
-        context: RequestContext { mode: LlmMode::Policy, bus_ids: vec![], standby_available: sim.standby_available() },
+        context: RequestContext {
+            mode: LlmMode::Policy,
+            bus_ids: vec![],
+            standby_available: sim.standby_available(),
+            moves: vec!["NONE"],
+        },
     };
     let result = DispatchResult {
         decision: Some(Decision { assessment: "test".into(), actions: vec![], policy: Some(policy) }),
@@ -262,6 +272,7 @@ fn policy_sets_rule_parameters_until_it_expires() {
             max_hold_s: 90,
             standby: "OFFICERS_PALACE".into(),
             valid_min: 5,
+            mv: "NONE".into(),
         },
     );
     assert_eq!(entry.actions.len(), 1);
@@ -302,4 +313,60 @@ fn telemetry_v2_is_compact() {
     let v1 = sim.telemetry(&["test".into()]).to_string().len();
     let v2 = sim.telemetry_v2(&["test".into()], false, serde_json::json!({})).to_string().len();
     assert!(v2 < v1, "v2 {v2} bytes should be smaller than v1 {v1}");
+}
+
+#[test]
+fn moves_pick_a_bus_from_the_largest_bunch() {
+    // Without control the buses bunch; then both moves should find a bus and change it.
+    let mut sim = new_sim(settings(), Controller::Static);
+    let mut found = (false, false);
+    for _ in 0..90 * 60 {
+        sim.step(1.0);
+        let moves = sim.feasible_moves(true);
+        if !found.0 && moves.contains(&"SHORT_TURN") {
+            let mut s = sim.clone();
+            let (bus, _) = s.apply_move("SHORT_TURN").expect("short-turn applies");
+            assert!(s.buses[s.bus_index(&bus).unwrap()].short_turn);
+            found.0 = true;
+        }
+        if !found.1 && moves.contains(&"EXPRESS") {
+            let mut s = sim.clone();
+            let (bus, stops) = s.apply_move("EXPRESS").expect("express applies");
+            assert!((1..=2).contains(&stops) && s.buses[s.bus_index(&bus).unwrap()].skip_stops == stops);
+            found.1 = true;
+        }
+    }
+    assert!(found.0 && found.1, "moves found: {found:?}");
+    assert!(!sim.feasible_moves(false).contains(&"SHORT_TURN"));
+}
+
+#[test]
+fn policy_v3_schema_offers_only_feasible_moves() {
+    let ctx = RequestContext {
+        mode: LlmMode::PolicyV3,
+        bus_ids: vec![],
+        standby_available: 0,
+        moves: vec!["NONE", "EXPRESS"],
+    };
+    let schema = ub_transit_sim::llm::schema_for(&ctx);
+    assert_eq!(schema["properties"]["move"]["enum"], serde_json::json!(["NONE", "EXPRESS"]));
+    assert_eq!(schema["properties"]["standby"]["enum"], serde_json::json!(["NONE"]));
+    assert!(schema["required"].as_array().unwrap().contains(&serde_json::json!("move")));
+}
+
+#[test]
+fn judge_breaks_ties_towards_the_simplest_option() {
+    use ub_transit_sim::eval::{judge, judge_tie_tol};
+    let mut sim = new_sim(settings(), Controller::Headway(Headway::new(true)));
+    run(&mut sim, 75); // near the end of the run, so the rollouts are short
+    let j = judge(&sim, &sim.feasible_moves(true));
+    let cheapest = j.costs.iter().copied().fold(f64::MAX, f64::min);
+    let limit = cheapest * (1.0 + judge_tie_tol());
+    assert!(j.best_cost() <= limit, "chosen {} vs limit {limit}", j.best_cost());
+    let key = |i: usize| {
+        let o = &j.options[i];
+        (o.standby != "NONE", o.mv != "NONE", o.hold_target_pct, o.max_hold_s)
+    };
+    let simplest = (0..j.options.len()).filter(|&i| j.costs[i] <= limit).map(key).min();
+    assert_eq!(Some(key(j.best)), simplest);
 }

@@ -1,0 +1,3579 @@
+{
+ "note": "Simulated stress test. Synthetic traffic and passengers, not live Ulaanbaatar data.",
+ "test": {
+  "seeds": [
+   201,
+   202,
+   203,
+   204,
+   205,
+   206,
+   207,
+   208,
+   209,
+   210,
+   211,
+   212,
+   213,
+   214,
+   215,
+   216,
+   217,
+   218,
+   219,
+   220
+  ],
+  "methods": {
+   "A static": {
+    "mean": {
+     "lost_passenger_min": 5427.409166666666,
+     "peak_wait_min": 14.005,
+     "mean_wait_min": 3.231207300590641,
+     "delivered": 1250.8
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       532.5325,
+       353.59083333333336,
+       738.0608333333333
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       19
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       2.78,
+       1.9149999999999998,
+       3.665
+      ],
+      "win_tie_loss": [
+       1,
+       2,
+       17
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.8127341649642741,
+       0.6835184951920306,
+       0.97213650214808
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -26.75,
+       -39.9,
+       -12.95
+      ],
+      "win_tie_loss": [
+       2,
+       1,
+       17
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       902.225,
+       728.6116666666667,
+       1086.5091666666665
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       3.565,
+       2.435,
+       4.73
+      ],
+      "win_tie_loss": [
+       2,
+       1,
+       17
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.8512853436458817,
+       0.7535032809378637,
+       0.9601860078702158
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -43.35,
+       -55.9,
+       -32.45
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "B rules": {
+    "mean": {
+     "lost_passenger_min": 4894.876666666666,
+     "peak_wait_min": 11.225,
+     "mean_wait_min": 2.4184731356263676,
+     "delivered": 1277.55
+    },
+    "vs_rules": null,
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       369.69249999999994,
+       259.47583333333324,
+       481.49249999999995
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       19
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.7849999999999999,
+       -0.23499999999999996,
+       1.815
+      ],
+      "win_tie_loss": [
+       3,
+       8,
+       9
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.03855117868160762,
+       -0.03691963459280108,
+       0.10596603135708602
+      ],
+      "win_tie_loss": [
+       6,
+       0,
+       14
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -16.6,
+       -26.5,
+       -7.5
+      ],
+      "win_tie_loss": [
+       4,
+       1,
+       15
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "B tuned rules": {
+    "mean": {
+     "lost_passenger_min": 4670.083333333334,
+     "peak_wait_min": 11.254999999999999,
+     "mean_wait_min": 2.5553776240050015,
+     "delivered": 1280.1
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -224.79333333333315,
+       -372.7566666666663,
+       -79.88583333333331
+      ],
+      "win_tie_loss": [
+       17,
+       0,
+       3
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.029999999999999895,
+       -0.7799999999999999,
+       0.8099999999999999
+      ],
+      "win_tie_loss": [
+       8,
+       4,
+       8
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.1369044883786341,
+       0.059378050531661786,
+       0.22673138278545685
+      ],
+      "win_tie_loss": [
+       3,
+       0,
+       17
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       2.55,
+       -5.6,
+       11.75
+      ],
+      "win_tie_loss": [
+       10,
+       0,
+       10
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       144.89916666666676,
+       -1.4074999999997544,
+       282.9425000000001
+      ],
+      "win_tie_loss": [
+       7,
+       0,
+       13
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.8149999999999998,
+       -0.20000000000000018,
+       1.8
+      ],
+      "win_tie_loss": [
+       4,
+       3,
+       13
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.1754556670602417,
+       0.10625965822579234,
+       0.25430402508798067
+      ],
+      "win_tie_loss": [
+       3,
+       0,
+       17
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -14.05,
+       -19.75,
+       -8.55
+      ],
+      "win_tie_loss": [
+       1,
+       1,
+       18
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "K constant answer": {
+    "mean": {
+     "lost_passenger_min": 5186.039166666667,
+     "peak_wait_min": 13.2,
+     "mean_wait_min": 2.761422636373629,
+     "delivered": 1264.0
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       291.1625000000002,
+       78.55166666666678,
+       538.6691666666668
+      ],
+      "win_tie_loss": [
+       9,
+       0,
+       11
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.9749999999999996,
+       1.0899999999999999,
+       3.0149999999999997
+      ],
+      "win_tie_loss": [
+       1,
+       4,
+       15
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.34294950074726127,
+       0.20537781345874145,
+       0.5007845039058393
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -13.55,
+       -23.85,
+       -4.35
+      ],
+      "win_tie_loss": [
+       5,
+       0,
+       15
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       660.8550000000001,
+       436.13250000000005,
+       906.8791666666668
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       2.76,
+       1.9299999999999997,
+       3.575
+      ],
+      "win_tie_loss": [
+       1,
+       1,
+       18
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.38150067942886895,
+       0.2723885178379555,
+       0.4960640432830047
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -30.15,
+       -42.25,
+       -19.55
+      ],
+      "win_tie_loss": [
+       0,
+       1,
+       19
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "C placebo": {
+    "mean": {
+     "lost_passenger_min": 5021.0824999999995,
+     "peak_wait_min": 12.16,
+     "mean_wait_min": 2.47199172623687,
+     "delivered": 1270.0
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       126.20583333333347,
+       -109.85416666666659,
+       398.20750000000027
+      ],
+      "win_tie_loss": [
+       13,
+       0,
+       7
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.9349999999999998,
+       -0.30499999999999994,
+       2.3849999999999993
+      ],
+      "win_tie_loss": [
+       4,
+       8,
+       8
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.05351859061050226,
+       -0.04810354342900549,
+       0.1709596183338593
+      ],
+      "win_tie_loss": [
+       12,
+       0,
+       8
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -7.55,
+       -25.8,
+       7.15
+      ],
+      "win_tie_loss": [
+       10,
+       0,
+       10
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       495.89833333333337,
+       283.7658333333334,
+       736.7558333333334
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       19
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.72,
+       0.825,
+       2.685
+      ],
+      "win_tie_loss": [
+       1,
+       6,
+       13
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.09206976929210989,
+       0.03493339507709685,
+       0.16385170009219088
+      ],
+      "win_tie_loss": [
+       4,
+       0,
+       16
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -24.15,
+       -42.35,
+       -11.45
+      ],
+      "win_tie_loss": [
+       3,
+       0,
+       17
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "J judge (rollouts)": {
+    "mean": {
+     "lost_passenger_min": 4525.184166666667,
+     "peak_wait_min": 10.440000000000001,
+     "mean_wait_min": 2.37992195694476,
+     "delivered": 1294.15
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -369.69249999999994,
+       -481.49249999999995,
+       -259.47583333333324
+      ],
+      "win_tie_loss": [
+       19,
+       0,
+       1
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -0.7849999999999999,
+       -1.815,
+       0.23499999999999996
+      ],
+      "win_tie_loss": [
+       9,
+       8,
+       3
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.03855117868160762,
+       -0.10596603135708602,
+       0.03691963459280108
+      ],
+      "win_tie_loss": [
+       14,
+       0,
+       6
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       16.6,
+       7.5,
+       26.5
+      ],
+      "win_tie_loss": [
+       15,
+       1,
+       4
+      ]
+     }
+    },
+    "vs_judge": null,
+    "latency": null,
+    "agreement": null
+   },
+   "fine-tuned 1.7B": {
+    "mean": {
+     "lost_passenger_min": 4773.553333333333,
+     "peak_wait_min": 11.25,
+     "mean_wait_min": 2.508647580722576,
+     "delivered": 1279.3
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -121.32333333333324,
+       -315.91833333333324,
+       88.52333333333357
+      ],
+      "win_tie_loss": [
+       13,
+       0,
+       7
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.02499999999999982,
+       -1.1949999999999998,
+       1.2399999999999998
+      ],
+      "win_tie_loss": [
+       8,
+       4,
+       8
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.09017444509620849,
+       -0.01915164358930934,
+       0.210085815860789
+      ],
+      "win_tie_loss": [
+       9,
+       0,
+       11
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       1.75,
+       -10.6,
+       13.55
+      ],
+      "win_tie_loss": [
+       11,
+       1,
+       8
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       248.36916666666667,
+       53.182500000000026,
+       450.5125
+      ],
+      "win_tie_loss": [
+       4,
+       0,
+       16
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.8099999999999998,
+       -0.28500000000000003,
+       1.765
+      ],
+      "win_tie_loss": [
+       3,
+       5,
+       12
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.1287256237778161,
+       0.03614201262683625,
+       0.23018830235367424
+      ],
+      "win_tie_loss": [
+       5,
+       0,
+       15
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -14.85,
+       -25.95,
+       -6.05
+      ],
+      "win_tie_loss": [
+       5,
+       1,
+       14
+      ]
+     }
+    },
+    "latency": {
+     "calls": 325,
+     "failed": 0,
+     "p50_ms": 361,
+     "p95_ms": 402,
+     "output_tokens_p50": 32,
+     "read_ms_p50": 93,
+     "write_ms_p50": 218
+    },
+    "agreement": {
+     "decisions": 325,
+     "exact_match": 0.3569230769230769,
+     "constant_answer_exact_match": 0.39692307692307693,
+     "within_1pct_of_cheapest": 0.36923076923076925,
+     "judge_used_standby_or_move": 100,
+     "of_those_same_standby_and_move": 24,
+     "mean_regret_passenger_min": 94.99107692307692,
+     "distinct_answers": 7,
+     "repeat_run_identical": true
+    }
+   },
+   "untouched 1.7B": {
+    "mean": {
+     "lost_passenger_min": 5378.428333333333,
+     "peak_wait_min": 12.85,
+     "mean_wait_min": 2.5965305810442962,
+     "delivered": 1259.8
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       483.55166666666685,
+       165.81500000000005,
+       889.7783333333336
+      ],
+      "win_tie_loss": [
+       0,
+       7,
+       13
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.625,
+       0.38000000000000017,
+       3.2649999999999997
+      ],
+      "win_tie_loss": [
+       0,
+       13,
+       7
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.17805744541792895,
+       0.06550140429174997,
+       0.31185465433671844
+      ],
+      "win_tie_loss": [
+       1,
+       7,
+       12
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -17.75,
+       -34.7,
+       -5.05
+      ],
+      "win_tie_loss": [
+       2,
+       8,
+       10
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       853.2441666666667,
+       528.2391666666666,
+       1242.4433333333332
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       2.41,
+       1.3250000000000002,
+       3.5549999999999997
+      ],
+      "win_tie_loss": [
+       1,
+       6,
+       13
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.21660862409953657,
+       0.13984253143979972,
+       0.3014948659074457
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -34.35,
+       -52.5,
+       -19.85
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       19
+      ]
+     }
+    },
+    "latency": {
+     "calls": 305,
+     "failed": 0,
+     "p50_ms": 607,
+     "p95_ms": 682,
+     "output_tokens_p50": 33,
+     "read_ms_p50": 87,
+     "write_ms_p50": 472
+    },
+    "agreement": {
+     "decisions": 305,
+     "exact_match": 0.003278688524590164,
+     "constant_answer_exact_match": 0.07868852459016394,
+     "within_1pct_of_cheapest": 0.06557377049180328,
+     "judge_used_standby_or_move": 255,
+     "of_those_same_standby_and_move": 0,
+     "mean_regret_passenger_min": 256.8114754098361,
+     "distinct_answers": 3,
+     "repeat_run_identical": true
+    }
+   },
+   "untouched 4B": {
+    "mean": {
+     "lost_passenger_min": 5199.6,
+     "peak_wait_min": 12.690000000000001,
+     "mean_wait_min": 2.519268390762363,
+     "delivered": 1266.2
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       304.7233333333335,
+       40.11666666666679,
+       605.4733333333336
+      ],
+      "win_tie_loss": [
+       8,
+       0,
+       12
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.465,
+       0.31000000000000005,
+       2.8699999999999997
+      ],
+      "win_tie_loss": [
+       3,
+       7,
+       10
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.10079525513599577,
+       -0.0010384209217006557,
+       0.21873754703387888
+      ],
+      "win_tie_loss": [
+       10,
+       0,
+       10
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -11.35,
+       -27.65,
+       3.35
+      ],
+      "win_tie_loss": [
+       10,
+       1,
+       9
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       674.4158333333335,
+       399.9975000000001,
+       988.1233333333337
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       2.25,
+       1.2049999999999998,
+       3.4
+      ],
+      "win_tie_loss": [
+       0,
+       8,
+       12
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.1393464338176034,
+       0.05029631145082194,
+       0.2408014499368268
+      ],
+      "win_tie_loss": [
+       6,
+       0,
+       14
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -27.95,
+       -42.85,
+       -15.45
+      ],
+      "win_tie_loss": [
+       2,
+       1,
+       17
+      ]
+     }
+    },
+    "latency": {
+     "calls": 320,
+     "failed": 0,
+     "p50_ms": 741,
+     "p95_ms": 903,
+     "output_tokens_p50": 33,
+     "read_ms_p50": 181,
+     "write_ms_p50": 495
+    },
+    "agreement": {
+     "decisions": 320,
+     "exact_match": 0.003125,
+     "constant_answer_exact_match": 0.43125,
+     "within_1pct_of_cheapest": 0.146875,
+     "judge_used_standby_or_move": 86,
+     "of_those_same_standby_and_move": 19,
+     "mean_regret_passenger_min": 136.53,
+     "distinct_answers": 5,
+     "repeat_run_identical": false
+    }
+   }
+  },
+  "focus": {
+   "method": "fine-tuned 1.7B",
+   "vs": {
+    "A static": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -653.8558333333333,
+       -945.0108333333334,
+       -414.4241666666667
+      ],
+      "win_tie_loss": [
+       19,
+       0,
+       1
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -2.755,
+       -4.04,
+       -1.6
+      ],
+      "win_tie_loss": [
+       16,
+       4,
+       0
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.7225597198680657,
+       -0.8615685523103007,
+       -0.6060106446867891
+      ],
+      "win_tie_loss": [
+       20,
+       0,
+       0
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       28.5,
+       18.7,
+       40.1
+      ],
+      "win_tie_loss": [
+       18,
+       0,
+       2
+      ]
+     }
+    },
+    "B rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -121.32333333333324,
+       -315.91833333333324,
+       88.52333333333357
+      ],
+      "win_tie_loss": [
+       13,
+       0,
+       7
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.02499999999999982,
+       -1.1949999999999998,
+       1.2399999999999998
+      ],
+      "win_tie_loss": [
+       8,
+       4,
+       8
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.09017444509620849,
+       -0.01915164358930934,
+       0.210085815860789
+      ],
+      "win_tie_loss": [
+       9,
+       0,
+       11
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       1.75,
+       -10.6,
+       13.55
+      ],
+      "win_tie_loss": [
+       11,
+       1,
+       8
+      ]
+     }
+    },
+    "B tuned rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       103.46999999999991,
+       -63.65083333333341,
+       279.0716666666666
+      ],
+      "win_tie_loss": [
+       8,
+       0,
+       12
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -0.005000000000000071,
+       -1.035,
+       0.945
+      ],
+      "win_tie_loss": [
+       11,
+       2,
+       7
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.0467300432824256,
+       -0.14065938372449094,
+       0.05136667179676888
+      ],
+      "win_tie_loss": [
+       13,
+       0,
+       7
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -0.8,
+       -12.1,
+       8.8
+      ],
+      "win_tie_loss": [
+       10,
+       0,
+       10
+      ]
+     }
+    },
+    "K constant answer": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -412.48583333333335,
+       -716.7525000000002,
+       -186.25833333333347
+      ],
+      "win_tie_loss": [
+       18,
+       0,
+       2
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -1.95,
+       -3.15,
+       -0.9349999999999998
+      ],
+      "win_tie_loss": [
+       12,
+       7,
+       1
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.25277505565105285,
+       -0.35215374133529875,
+       -0.1742780396600065
+      ],
+      "win_tie_loss": [
+       20,
+       0,
+       0
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       15.3,
+       8.55,
+       22.75
+      ],
+      "win_tie_loss": [
+       18,
+       0,
+       2
+      ]
+     }
+    },
+    "C placebo": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -247.5291666666667,
+       -545.0916666666666,
+       -14.690000000000191
+      ],
+      "win_tie_loss": [
+       15,
+       0,
+       5
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -0.9099999999999999,
+       -2.3049999999999997,
+       0.2300000000000002
+      ],
+      "win_tie_loss": [
+       10,
+       5,
+       5
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.03665585448570623,
+       -0.03519512617223171,
+       0.12134886577760004
+      ],
+      "win_tie_loss": [
+       9,
+       0,
+       11
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       9.3,
+       1.05,
+       18.75
+      ],
+      "win_tie_loss": [
+       14,
+       0,
+       6
+      ]
+     }
+    },
+    "J judge (rollouts)": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       248.36916666666667,
+       53.182500000000026,
+       450.5125
+      ],
+      "win_tie_loss": [
+       4,
+       0,
+       16
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.8099999999999998,
+       -0.28500000000000003,
+       1.765
+      ],
+      "win_tie_loss": [
+       3,
+       5,
+       12
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.1287256237778161,
+       0.03614201262683625,
+       0.23018830235367424
+      ],
+      "win_tie_loss": [
+       5,
+       0,
+       15
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -14.85,
+       -25.95,
+       -6.05
+      ],
+      "win_tie_loss": [
+       5,
+       1,
+       14
+      ]
+     }
+    },
+    "untouched 1.7B": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -604.875,
+       -1069.45,
+       -280.025
+      ],
+      "win_tie_loss": [
+       18,
+       0,
+       2
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -1.6000000000000003,
+       -3.4200000000000004,
+       -0.20000000000000057
+      ],
+      "win_tie_loss": [
+       10,
+       4,
+       6
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.08788300032172044,
+       -0.18204294918028519,
+       -0.005910515665241878
+      ],
+      "win_tie_loss": [
+       15,
+       0,
+       5
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       19.5,
+       9.8,
+       29.7
+      ],
+      "win_tie_loss": [
+       16,
+       1,
+       3
+      ]
+     }
+    },
+    "untouched 4B": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -426.0466666666668,
+       -741.3441666666668,
+       -165.1108333333334
+      ],
+      "win_tie_loss": [
+       15,
+       0,
+       5
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -1.4400000000000002,
+       -2.8550000000000004,
+       -0.175
+      ],
+      "win_tie_loss": [
+       11,
+       2,
+       7
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.010620810039787276,
+       -0.09220482003965065,
+       0.07257489923556608
+      ],
+      "win_tie_loss": [
+       11,
+       0,
+       9
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       13.1,
+       3.9,
+       23.35
+      ],
+      "win_tie_loss": [
+       15,
+       0,
+       5
+      ]
+     }
+    }
+   }
+  }
+ },
+ "confirmation": {
+  "seeds": [
+   221,
+   222,
+   223,
+   224,
+   225,
+   226,
+   227,
+   228,
+   229,
+   230,
+   231,
+   232,
+   233,
+   234,
+   235,
+   236,
+   237,
+   238,
+   239,
+   240,
+   241,
+   242,
+   243,
+   244,
+   245,
+   246,
+   247,
+   248,
+   249,
+   250,
+   251,
+   252,
+   253,
+   254,
+   255,
+   256,
+   257,
+   258,
+   259,
+   260
+  ],
+  "methods": {
+   "A static": {
+    "mean": {
+     "lost_passenger_min": 7281.342500000001,
+     "peak_wait_min": 18.7625,
+     "mean_wait_min": 3.7036198643127256,
+     "delivered": 1374.85
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1075.28,
+       755.3241666666665,
+       1441.15125
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       6.1425,
+       5.0525,
+       7.325
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       39
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       1.1707854847097388,
+       1.0013545196300022,
+       1.3596182407072939
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -62.925,
+       -76.3,
+       -49.875
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1743.8962499999998,
+       1320.47625,
+       2223.035
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       5.7524999999999995,
+       4.5,
+       6.977500000000001
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       38
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       1.1940354885636304,
+       1.0193170752907528,
+       1.3848873087208824
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -70.375,
+       -87.825,
+       -54.25
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       39
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "B rules": {
+    "mean": {
+     "lost_passenger_min": 6206.0625,
+     "peak_wait_min": 12.620000000000001,
+     "mean_wait_min": 2.5328343796029875,
+     "delivered": 1437.775
+    },
+    "vs_rules": null,
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       668.61625,
+       474.3875000000001,
+       891.3083333333334
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       38
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -0.39000000000000007,
+       -1.12,
+       0.32749999999999985
+      ],
+      "win_tie_loss": [
+       21,
+       8,
+       11
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.02325000385389181,
+       -0.04447234192556575,
+       0.08702711558532168
+      ],
+      "win_tie_loss": [
+       17,
+       0,
+       23
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -7.45,
+       -14.425,
+       -0.575
+      ],
+      "win_tie_loss": [
+       13,
+       3,
+       24
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "B tuned rules": {
+    "mean": {
+     "lost_passenger_min": 6124.48625,
+     "peak_wait_min": 13.965,
+     "mean_wait_min": 2.790030151016109,
+     "delivered": 1425.1
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -81.57625,
+       -233.2441666666667,
+       74.9191666666666
+      ],
+      "win_tie_loss": [
+       27,
+       0,
+       13
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.345,
+       0.6424999999999997,
+       2.11
+      ],
+      "win_tie_loss": [
+       9,
+       2,
+       29
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.25719577141312205,
+       0.18963699044070653,
+       0.3242615322067389
+      ],
+      "win_tie_loss": [
+       5,
+       0,
+       35
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -12.675,
+       -21.2,
+       -4.625
+      ],
+      "win_tie_loss": [
+       9,
+       0,
+       31
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       587.04,
+       374.9145833333333,
+       822.5666666666664
+      ],
+      "win_tie_loss": [
+       9,
+       0,
+       31
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.9549999999999997,
+       -0.09500000000000056,
+       2.0525
+      ],
+      "win_tie_loss": [
+       15,
+       3,
+       22
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.28044577526701386,
+       0.20399290282972907,
+       0.35877468805117285
+      ],
+      "win_tie_loss": [
+       5,
+       0,
+       35
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -20.125,
+       -31.075,
+       -9.475
+      ],
+      "win_tie_loss": [
+       11,
+       0,
+       29
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "K constant answer": {
+    "mean": {
+     "lost_passenger_min": 6894.552916666666,
+     "peak_wait_min": 16.869999999999997,
+     "mean_wait_min": 3.1626072098222116,
+     "delivered": 1408.85
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       688.4904166666665,
+       419.82916666666654,
+       991.370833333333
+      ],
+      "win_tie_loss": [
+       6,
+       0,
+       34
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       4.25,
+       3.2950000000000004,
+       5.2875
+      ],
+      "win_tie_loss": [
+       1,
+       1,
+       38
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.6297728302192246,
+       0.4836225711264704,
+       0.7916855877713489
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -28.925,
+       -38.9,
+       -19.575
+      ],
+      "win_tie_loss": [
+       4,
+       4,
+       32
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1357.1066666666666,
+       968.4712499999999,
+       1785.4729166666664
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       3.8600000000000003,
+       2.7025,
+       5.0275
+      ],
+      "win_tie_loss": [
+       3,
+       2,
+       35
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.6530228340731163,
+       0.498181100008804,
+       0.8215869156391081
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -36.375,
+       -50.475,
+       -23.9
+      ],
+      "win_tie_loss": [
+       3,
+       1,
+       36
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "C placebo": {
+    "mean": {
+     "lost_passenger_min": 6722.537083333334,
+     "peak_wait_min": 15.4525,
+     "mean_wait_min": 2.772787633839835,
+     "delivered": 1416.275
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       516.4745833333333,
+       203.66083333333327,
+       899.80625
+      ],
+      "win_tie_loss": [
+       12,
+       0,
+       28
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       2.8325,
+       1.8399999999999999,
+       3.9475000000000002
+      ],
+      "win_tie_loss": [
+       6,
+       3,
+       31
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.23995325423684774,
+       0.1072026828303824,
+       0.402899871475851
+      ],
+      "win_tie_loss": [
+       15,
+       0,
+       25
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -21.5,
+       -34.85,
+       -10.075
+      ],
+      "win_tie_loss": [
+       9,
+       0,
+       31
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1185.0908333333332,
+       763.5937500000001,
+       1686.2058333333334
+      ],
+      "win_tie_loss": [
+       3,
+       0,
+       37
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       2.4425,
+       1.2624999999999997,
+       3.6
+      ],
+      "win_tie_loss": [
+       9,
+       1,
+       30
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.2632032580907396,
+       0.1168730874439555,
+       0.4437939107703849
+      ],
+      "win_tie_loss": [
+       10,
+       0,
+       30
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -28.95,
+       -46.025,
+       -14.475
+      ],
+      "win_tie_loss": [
+       9,
+       1,
+       30
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "J judge (rollouts)": {
+    "mean": {
+     "lost_passenger_min": 5537.44625,
+     "peak_wait_min": 13.01,
+     "mean_wait_min": 2.509584375749095,
+     "delivered": 1445.225
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -668.61625,
+       -891.3083333333334,
+       -474.3875000000001
+      ],
+      "win_tie_loss": [
+       38,
+       0,
+       2
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.39000000000000007,
+       -0.32749999999999985,
+       1.12
+      ],
+      "win_tie_loss": [
+       11,
+       8,
+       21
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.02325000385389181,
+       -0.08702711558532168,
+       0.04447234192556575
+      ],
+      "win_tie_loss": [
+       23,
+       0,
+       17
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       7.45,
+       0.575,
+       14.425
+      ],
+      "win_tie_loss": [
+       24,
+       3,
+       13
+      ]
+     }
+    },
+    "vs_judge": null,
+    "latency": null,
+    "agreement": null
+   },
+   "fine-tuned 1.7B": {
+    "mean": {
+     "lost_passenger_min": 6089.212083333334,
+     "peak_wait_min": 14.290000000000001,
+     "mean_wait_min": 2.7831711620515085,
+     "delivered": 1428.725
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -116.85041666666666,
+       -314.9762499999999,
+       91.82166666666669
+      ],
+      "win_tie_loss": [
+       29,
+       0,
+       11
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.67,
+       0.7875000000000002,
+       2.61
+      ],
+      "win_tie_loss": [
+       4,
+       11,
+       25
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.250336782448521,
+       0.15683088006924267,
+       0.3617739033137957
+      ],
+      "win_tie_loss": [
+       5,
+       0,
+       35
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -9.05,
+       -16.2,
+       -2.1
+      ],
+      "win_tie_loss": [
+       11,
+       2,
+       27
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       551.7658333333334,
+       365.0870833333332,
+       756.2495833333332
+      ],
+      "win_tie_loss": [
+       4,
+       0,
+       36
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.2799999999999998,
+       0.27249999999999985,
+       2.2875
+      ],
+      "win_tie_loss": [
+       10,
+       7,
+       23
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.27358678630241273,
+       0.1938529033126723,
+       0.3601041115673304
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       38
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -16.5,
+       -24.625,
+       -8.425
+      ],
+      "win_tie_loss": [
+       9,
+       1,
+       30
+      ]
+     }
+    },
+    "latency": {
+     "calls": 925,
+     "failed": 0,
+     "p50_ms": 365,
+     "p95_ms": 433,
+     "output_tokens_p50": 32,
+     "read_ms_p50": 94,
+     "write_ms_p50": 217
+    },
+    "agreement": null
+   },
+   "untouched 1.7B": {
+    "mean": {
+     "lost_passenger_min": 7114.1762499999995,
+     "peak_wait_min": 16.615000000000002,
+     "mean_wait_min": 2.9152031588307628,
+     "delivered": 1408.5
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       908.1137499999999,
+       615.4991666666666,
+       1228.6941666666667
+      ],
+      "win_tie_loss": [
+       0,
+       3,
+       37
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       3.995,
+       2.5524999999999998,
+       5.71
+      ],
+      "win_tie_loss": [
+       1,
+       11,
+       28
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.38236877922777557,
+       0.2593369431086796,
+       0.5186910045788207
+      ],
+      "win_tie_loss": [
+       0,
+       3,
+       37
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -29.275,
+       -40.125,
+       -19.325
+      ],
+      "win_tie_loss": [
+       5,
+       5,
+       30
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1576.73,
+       1162.9641666666666,
+       2027.7324999999996
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       3.6049999999999995,
+       1.9525,
+       5.575
+      ],
+      "win_tie_loss": [
+       7,
+       5,
+       28
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.4056187830816674,
+       0.2729248516605024,
+       0.5485912434738514
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       38
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -36.725,
+       -49.825,
+       -24.575
+      ],
+      "win_tie_loss": [
+       5,
+       1,
+       34
+      ]
+     }
+    },
+    "latency": {
+     "calls": 848,
+     "failed": 0,
+     "p50_ms": 629,
+     "p95_ms": 729,
+     "output_tokens_p50": 33,
+     "read_ms_p50": 92,
+     "write_ms_p50": 482
+    },
+    "agreement": null
+   },
+   "untouched 4B": {
+    "mean": {
+     "lost_passenger_min": 7156.2575,
+     "peak_wait_min": 17.225,
+     "mean_wait_min": 2.916738560428032,
+     "delivered": 1403.025
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       950.1949999999999,
+       530.70625,
+       1418.6612499999999
+      ],
+      "win_tie_loss": [
+       7,
+       1,
+       32
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       4.6049999999999995,
+       2.9149999999999996,
+       6.547500000000001
+      ],
+      "win_tie_loss": [
+       4,
+       5,
+       31
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.3839041808250448,
+       0.21008242849846362,
+       0.5792286859760803
+      ],
+      "win_tie_loss": [
+       9,
+       1,
+       30
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -34.75,
+       -49.525,
+       -21.275
+      ],
+      "win_tie_loss": [
+       8,
+       1,
+       31
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1618.81125,
+       1076.8725,
+       2217.4641666666666
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       40
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       4.215,
+       2.4225000000000003,
+       6.2225
+      ],
+      "win_tie_loss": [
+       7,
+       5,
+       28
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.40715418467893666,
+       0.21637666808677264,
+       0.6240414434216374
+      ],
+      "win_tie_loss": [
+       10,
+       0,
+       30
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -42.2,
+       -60.95,
+       -25.825
+      ],
+      "win_tie_loss": [
+       4,
+       1,
+       35
+      ]
+     }
+    },
+    "latency": {
+     "calls": 880,
+     "failed": 0,
+     "p50_ms": 761,
+     "p95_ms": 908,
+     "output_tokens_p50": 33,
+     "read_ms_p50": 182,
+     "write_ms_p50": 494
+    },
+    "agreement": null
+   }
+  },
+  "focus": {
+   "method": "fine-tuned 1.7B",
+   "vs": {
+    "A static": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -1192.1304166666664,
+       -1589.9641666666664,
+       -846.0170833333334
+      ],
+      "win_tie_loss": [
+       38,
+       0,
+       2
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -4.4725,
+       -5.807499999999999,
+       -3.2475
+      ],
+      "win_tie_loss": [
+       34,
+       2,
+       4
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.9204487022612178,
+       -1.0849962337469812,
+       -0.7699091488424576
+      ],
+      "win_tie_loss": [
+       40,
+       0,
+       0
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       53.875,
+       40.4,
+       68.875
+      ],
+      "win_tie_loss": [
+       37,
+       0,
+       3
+      ]
+     }
+    },
+    "B rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -116.85041666666666,
+       -314.9762499999999,
+       91.82166666666669
+      ],
+      "win_tie_loss": [
+       29,
+       0,
+       11
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.67,
+       0.7875000000000002,
+       2.61
+      ],
+      "win_tie_loss": [
+       4,
+       11,
+       25
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.250336782448521,
+       0.15683088006924267,
+       0.3617739033137957
+      ],
+      "win_tie_loss": [
+       5,
+       0,
+       35
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -9.05,
+       -16.2,
+       -2.1
+      ],
+      "win_tie_loss": [
+       11,
+       2,
+       27
+      ]
+     }
+    },
+    "B tuned rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -35.274166666666645,
+       -260.0179166666667,
+       196.6312499999999
+      ],
+      "win_tie_loss": [
+       19,
+       1,
+       20
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.32500000000000007,
+       -0.8324999999999999,
+       1.5400000000000003
+      ],
+      "win_tie_loss": [
+       18,
+       3,
+       19
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.006858988964601109,
+       -0.09111198139088864,
+       0.09205635225816149
+      ],
+      "win_tie_loss": [
+       24,
+       0,
+       16
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       3.625,
+       -4.6,
+       12.925
+      ],
+      "win_tie_loss": [
+       20,
+       0,
+       20
+      ]
+     }
+    },
+    "K constant answer": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -805.3408333333332,
+       -1136.8679166666666,
+       -508.76083333333315
+      ],
+      "win_tie_loss": [
+       38,
+       0,
+       2
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -2.58,
+       -3.7600000000000002,
+       -1.4675
+      ],
+      "win_tie_loss": [
+       27,
+       7,
+       6
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.3794360477707036,
+       -0.5173390784170591,
+       -0.2601271398056758
+      ],
+      "win_tie_loss": [
+       38,
+       0,
+       2
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       19.875,
+       8.975,
+       32.15
+      ],
+      "win_tie_loss": [
+       26,
+       2,
+       12
+      ]
+     }
+    },
+    "C placebo": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -633.3249999999999,
+       -1046.2220833333333,
+       -291.27499999999986
+      ],
+      "win_tie_loss": [
+       33,
+       0,
+       7
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -1.1625,
+       -2.4975,
+       0.06499999999999995
+      ],
+      "win_tie_loss": [
+       17,
+       5,
+       18
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.01038352821167321,
+       -0.14593558868958717,
+       0.14208412471225398
+      ],
+      "win_tie_loss": [
+       17,
+       0,
+       23
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       12.45,
+       -0.9,
+       28.55
+      ],
+      "win_tie_loss": [
+       23,
+       1,
+       16
+      ]
+     }
+    },
+    "J judge (rollouts)": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       551.7658333333334,
+       365.0870833333332,
+       756.2495833333332
+      ],
+      "win_tie_loss": [
+       4,
+       0,
+       36
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.2799999999999998,
+       0.27249999999999985,
+       2.2875
+      ],
+      "win_tie_loss": [
+       10,
+       7,
+       23
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.27358678630241273,
+       0.1938529033126723,
+       0.3601041115673304
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       38
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -16.5,
+       -24.625,
+       -8.425
+      ],
+      "win_tie_loss": [
+       9,
+       1,
+       30
+      ]
+     }
+    },
+    "untouched 1.7B": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -1024.9641666666666,
+       -1359.6499999999999,
+       -717.4441666666667
+      ],
+      "win_tie_loss": [
+       39,
+       0,
+       1
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -2.325,
+       -4.0575,
+       -0.7849999999999999
+      ],
+      "win_tie_loss": [
+       22,
+       5,
+       13
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.1320319967792546,
+       -0.23789534287308717,
+       -0.0356889450192597
+      ],
+      "win_tie_loss": [
+       24,
+       0,
+       16
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       20.225,
+       9.675,
+       31.3
+      ],
+      "win_tie_loss": [
+       27,
+       1,
+       12
+      ]
+     }
+    },
+    "untouched 4B": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -1067.0454166666666,
+       -1583.9554166666667,
+       -624.8504166666665
+      ],
+      "win_tie_loss": [
+       36,
+       0,
+       4
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -2.935,
+       -5.290000000000001,
+       -0.9025000000000001
+      ],
+      "win_tie_loss": [
+       18,
+       5,
+       17
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.13356739837652384,
+       -0.3320628546268225,
+       0.03113886910629282
+      ],
+      "win_tie_loss": [
+       16,
+       0,
+       24
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       25.7,
+       10.55,
+       42.725
+      ],
+      "win_tie_loss": [
+       26,
+       1,
+       13
+      ]
+     }
+    }
+   }
+  }
+ },
+ "development": {
+  "seeds": [
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116,
+   117,
+   118,
+   119,
+   120
+  ],
+  "methods": {
+   "A static": {
+    "mean": {
+     "lost_passenger_min": 7995.109166666667,
+     "peak_wait_min": 20.32,
+     "mean_wait_min": 3.8750669401643814,
+     "delivered": 1444.8
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1343.7150000000001,
+       900.375,
+       1810.6675
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       19
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       6.3149999999999995,
+       4.9350000000000005,
+       7.7700000000000005
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       1.2412356686713388,
+       1.0022250766400607,
+       1.5032273632552822
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -65.3,
+       -85.6,
+       -46.25
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       2056.616666666667,
+       1529.7233333333336,
+       2649.5433333333335
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       6.5,
+       4.76,
+       8.27
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       19
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       1.3294653785331672,
+       1.0880559827754321,
+       1.6066327254823904
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -77.9,
+       -99.15,
+       -56.35
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       19
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "B rules": {
+    "mean": {
+     "lost_passenger_min": 6651.394166666667,
+     "peak_wait_min": 14.005,
+     "mean_wait_min": 2.633831271493042,
+     "delivered": 1510.1
+    },
+    "vs_rules": null,
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       712.9016666666666,
+       384.97250000000014,
+       1092.3566666666668
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.18499999999999997,
+       -1.14,
+       1.6649999999999998
+      ],
+      "win_tie_loss": [
+       6,
+       6,
+       8
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.08822970986182839,
+       -0.0018163037622938917,
+       0.18046848926429634
+      ],
+      "win_tie_loss": [
+       8,
+       0,
+       12
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -12.6,
+       -25.05,
+       -0.8
+      ],
+      "win_tie_loss": [
+       7,
+       0,
+       13
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "B tuned rules": {
+    "mean": {
+     "lost_passenger_min": 6511.585,
+     "peak_wait_min": 14.01,
+     "mean_wait_min": 2.8529043162215824,
+     "delivered": 1508.5
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -139.8091666666665,
+       -434.60166666666646,
+       153.8808333333335
+      ],
+      "win_tie_loss": [
+       12,
+       0,
+       8
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.005000000000000204,
+       -1.4449999999999996,
+       1.2300000000000004
+      ],
+      "win_tie_loss": [
+       7,
+       2,
+       11
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.2190730447285401,
+       0.09349947338890688,
+       0.3630888107747528
+      ],
+      "win_tie_loss": [
+       6,
+       0,
+       14
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -1.6,
+       -16.45,
+       14.55
+      ],
+      "win_tie_loss": [
+       10,
+       0,
+       10
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       573.0925000000001,
+       289.33750000000003,
+       858.32
+      ],
+      "win_tie_loss": [
+       6,
+       0,
+       14
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       0.19000000000000017,
+       -1.0,
+       1.4100000000000001
+      ],
+      "win_tie_loss": [
+       7,
+       3,
+       10
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.3073027545903685,
+       0.18800505655398841,
+       0.43492396654446236
+      ],
+      "win_tie_loss": [
+       3,
+       0,
+       17
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -14.2,
+       -27.6,
+       -1.25
+      ],
+      "win_tie_loss": [
+       4,
+       0,
+       16
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "K constant answer": {
+    "mean": {
+     "lost_passenger_min": 7661.891666666667,
+     "peak_wait_min": 18.945,
+     "mean_wait_min": 3.357400395463447,
+     "delivered": 1470.05
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1010.4975000000001,
+       564.9441666666664,
+       1562.5191666666665
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       4.9399999999999995,
+       3.525,
+       6.67
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.7235691239704048,
+       0.4745541944989465,
+       1.0240612167668406
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -40.05,
+       -58.8,
+       -22.95
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1723.3991666666666,
+       1155.1516666666669,
+       2448.7883333333334
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       5.125,
+       3.41,
+       6.970000000000001
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.8117988338322333,
+       0.5620618558522799,
+       1.135405328844032
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -52.65,
+       -74.75,
+       -32.45
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "C placebo": {
+    "mean": {
+     "lost_passenger_min": 7403.785000000001,
+     "peak_wait_min": 17.45,
+     "mean_wait_min": 2.9530410034792096,
+     "delivered": 1485.5
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       752.3908333333335,
+       274.0066666666668,
+       1336.9450000000002
+      ],
+      "win_tie_loss": [
+       8,
+       0,
+       12
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       3.4450000000000003,
+       1.7899999999999998,
+       5.455
+      ],
+      "win_tie_loss": [
+       2,
+       1,
+       17
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.31920973198616726,
+       0.09821994941400221,
+       0.6108063935202175
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -24.6,
+       -41.6,
+       -9.3
+      ],
+      "win_tie_loss": [
+       6,
+       0,
+       14
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1465.2925,
+       810.5833333333333,
+       2276.3508333333334
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       3.63,
+       1.7100000000000002,
+       5.654999999999999
+      ],
+      "win_tie_loss": [
+       3,
+       1,
+       16
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.40743944184799563,
+       0.16409176877616505,
+       0.7378772417618334
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -37.2,
+       -58.65,
+       -17.75
+      ],
+      "win_tie_loss": [
+       3,
+       1,
+       16
+      ]
+     }
+    },
+    "latency": null,
+    "agreement": null
+   },
+   "J judge (rollouts)": {
+    "mean": {
+     "lost_passenger_min": 5938.4925,
+     "peak_wait_min": 13.819999999999999,
+     "mean_wait_min": 2.5456015616312135,
+     "delivered": 1522.7
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       -712.9016666666666,
+       -1092.3566666666668,
+       -384.97250000000014
+      ],
+      "win_tie_loss": [
+       18,
+       0,
+       2
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       -0.18499999999999997,
+       -1.6649999999999998,
+       1.14
+      ],
+      "win_tie_loss": [
+       8,
+       6,
+       6
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       -0.08822970986182839,
+       -0.18046848926429634,
+       0.0018163037622938917
+      ],
+      "win_tie_loss": [
+       12,
+       0,
+       8
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       12.6,
+       0.8,
+       25.05
+      ],
+      "win_tie_loss": [
+       13,
+       0,
+       7
+      ]
+     }
+    },
+    "vs_judge": null,
+    "latency": null,
+    "agreement": null
+   },
+   "fine-tuned v2": {
+    "mean": {
+     "lost_passenger_min": 7413.551666666666,
+     "peak_wait_min": 18.325,
+     "mean_wait_min": 3.2490226702782072,
+     "delivered": 1479.05
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       762.1574999999999,
+       336.40583333333325,
+       1310.8516666666662
+      ],
+      "win_tie_loss": [
+       4,
+       0,
+       16
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       4.32,
+       2.8850000000000002,
+       6.145000000000001
+      ],
+      "win_tie_loss": [
+       0,
+       1,
+       19
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.6151913987851654,
+       0.3788463695120576,
+       0.9142535091698409
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -31.05,
+       -48.2,
+       -14.9
+      ],
+      "win_tie_loss": [
+       5,
+       1,
+       14
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       1475.0591666666664,
+       900.5283333333331,
+       2243.98
+      ],
+      "win_tie_loss": [
+       1,
+       0,
+       19
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       4.505000000000001,
+       2.7350000000000008,
+       6.425
+      ],
+      "win_tie_loss": [
+       2,
+       1,
+       17
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.7034211086469938,
+       0.4504296246318818,
+       1.03843138334034
+      ],
+      "win_tie_loss": [
+       0,
+       0,
+       20
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -43.65,
+       -64.55,
+       -24.8
+      ],
+      "win_tie_loss": [
+       3,
+       0,
+       17
+      ]
+     }
+    },
+    "latency": {
+     "calls": 466,
+     "failed": 0,
+     "p50_ms": 358,
+     "p95_ms": 418,
+     "output_tokens_p50": 31,
+     "read_ms_p50": 94,
+     "write_ms_p50": 216
+    },
+    "agreement": null
+   },
+   "fine-tuned v3 (chosen)": {
+    "mean": {
+     "lost_passenger_min": 6707.69,
+     "peak_wait_min": 15.915000000000001,
+     "mean_wait_min": 2.8910180465054958,
+     "delivered": 1491.25
+    },
+    "vs_rules": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       56.29583333333339,
+       -233.39333333333337,
+       351.66166666666686
+      ],
+      "win_tie_loss": [
+       11,
+       0,
+       9
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       1.9100000000000001,
+       0.5,
+       3.22
+      ],
+      "win_tie_loss": [
+       3,
+       2,
+       15
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.2571867750124536,
+       0.13584976383077932,
+       0.3919932807964887
+      ],
+      "win_tie_loss": [
+       2,
+       0,
+       18
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -18.85,
+       -32.05,
+       -6.15
+      ],
+      "win_tie_loss": [
+       6,
+       0,
+       14
+      ]
+     }
+    },
+    "vs_judge": {
+     "lost_passenger_min": {
+      "diff_ci": [
+       769.1975,
+       456.85916666666674,
+       1099.0991666666666
+      ],
+      "win_tie_loss": [
+       3,
+       0,
+       17
+      ]
+     },
+     "peak_wait_min": {
+      "diff_ci": [
+       2.0949999999999998,
+       0.8600000000000001,
+       3.3349999999999995
+      ],
+      "win_tie_loss": [
+       4,
+       2,
+       14
+      ]
+     },
+     "mean_wait_min": {
+      "diff_ci": [
+       0.34541648487428195,
+       0.213276208227673,
+       0.4770556415350444
+      ],
+      "win_tie_loss": [
+       4,
+       0,
+       16
+      ]
+     },
+     "delivered": {
+      "diff_ci": [
+       -31.45,
+       -47.0,
+       -16.65
+      ],
+      "win_tie_loss": [
+       2,
+       1,
+       17
+      ]
+     }
+    },
+    "latency": {
+     "calls": 452,
+     "failed": 0,
+     "p50_ms": 363,
+     "p95_ms": 420,
+     "output_tokens_p50": 32,
+     "read_ms_p50": 94,
+     "write_ms_p50": 218
+    },
+    "agreement": null
+   }
+  }
+ },
+ "format_timing_ms_per_token": {
+  "dispatch-ft-v3 format=True": 6.88,
+  "dispatch-ft-v3 format=False": 6.73,
+  "qwen3-1.7b-base format=True": 13.35,
+  "qwen3-1.7b-base format=False": 6.64,
+  "qwen3:4b-instruct-2507-q4_K_M format=True": 14.75,
+  "qwen3:4b-instruct-2507-q4_K_M format=False": 9.52
+ }
+}

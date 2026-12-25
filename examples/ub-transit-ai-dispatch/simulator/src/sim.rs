@@ -11,7 +11,8 @@
 //!   waiting, dwells longer and falls further behind, while the bus behind it finds fewer and
 //!   catches up. That feedback is what causes bus bunching.
 //! * Cold slows driving and boarding.
-//! * A jam cuts speed in one eastbound segment for a set time.
+//! * Jams cut speed on road segments and crowds raise passenger arrivals, as the run's
+//!   [`Scenario`] says.
 
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -23,6 +24,7 @@ use crate::config::Settings;
 use crate::controllers::Controller;
 use crate::corridor::{Corridor, Dir};
 use crate::rng::Rng;
+use crate::scenario::Scenario;
 use crate::{r1, r2};
 
 pub const BASE_SPEED_MS: f64 = 24.0 / 3.6; // free-flow average speed in traffic, before the cold penalty
@@ -36,7 +38,7 @@ pub const LAYOVER_S: f64 = 60.0; // minimum terminal layover
 pub const STANDBY_LAYOVER_S: f64 = 30.0;
 pub const SAMPLE_EVERY_S: f64 = 60.0;
 pub const PERIODIC_EVERY_S: f64 = 60.0;
-pub const RUSH_START_MIN: i64 = 7 * 60 + 30; // the simulated clock starts at 07:30
+pub const RUSH_START_MIN: i64 = 7 * 60 + 30; // the classic scenario starts at 07:30
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
@@ -140,8 +142,7 @@ pub struct Simulation {
     pub series: Vec<SeriesPoint>,
     pub speed_factor: f64,
     pub board_s: f64,
-    pub jam_start: f64,
-    pub jam_end: f64,
+    pub scenario: Scenario,
     pub queues: Vec<VecDeque<f64>>, // arrival times of waiting riders, oldest first
     pub buses: Vec<Bus>,
     pub cycle_s: f64,
@@ -152,6 +153,7 @@ pub struct Simulation {
 
 impl Simulation {
     pub fn new(settings: Arc<Settings>, corridor: Arc<Corridor>, controller: Controller) -> Self {
+        let scenario = Scenario::from_settings(&settings, &corridor);
         let mut sim = Simulation {
             settings,
             corridor,
@@ -162,8 +164,7 @@ impl Simulation {
             series: Vec::new(),
             speed_factor: 1.0,
             board_s: BOARD_S_PER_PAX,
-            jam_start: 0.0,
-            jam_end: 0.0,
+            scenario,
             queues: Vec::new(),
             buses: Vec::new(),
             cycle_s: 1.0,
@@ -190,8 +191,7 @@ impl Simulation {
         self.speed_factor = (1.0 - cold / 300.0).max(0.75); // -30 °C -> 0.90
         self.board_s = BOARD_S_PER_PAX * (1.0 + cold / 60.0); // -30 °C -> 3.75 s per rider
 
-        self.jam_start = s.jam_start_min * 60.0;
-        self.jam_end = self.jam_start + s.jam_duration_min * 60.0;
+        self.scenario = Scenario::from_settings(&s, &c);
 
         // One random stream per platform: arrivals do not depend on what the buses do.
         self.queues = c.points.iter().map(|_| VecDeque::new()).collect();
@@ -261,7 +261,25 @@ impl Simulation {
 
     // ------------------------------------------------------------- queries
     pub fn jam_active(&self) -> bool {
-        self.jam_start <= self.t && self.t < self.jam_end
+        self.scenario.jam_active(self.t)
+    }
+
+    /// Whether loop position `pos` is inside an active jam.
+    pub fn in_jam(&self, pos: f64) -> bool {
+        self.scenario.speed_at(pos, self.t) < 1.0
+    }
+
+    /// Replace everything random that has not happened yet (passenger arrivals, driving noise and
+    /// future scenario events) with a fresh draw. Used by the judge to play decisions out against
+    /// futures that are consistent with what is known now.
+    pub fn resample_future(&mut self, seed: u64) {
+        self.scenario = self.scenario.resampled_after(self.t, seed, self.settings.sim_duration_min, &self.corridor);
+        for (k, rng) in self.arrival_rngs.iter_mut().enumerate() {
+            *rng = Rng::new(seed.wrapping_mul(1_000_003).wrapping_add(k as u64));
+        }
+        for (k, bus) in self.buses.iter_mut().enumerate() {
+            bus.rng = Rng::new(seed.wrapping_mul(7_919).wrapping_add(500 + k as u64));
+        }
     }
 
     /// Indices of buses in service, in loop order.
@@ -348,12 +366,13 @@ impl Simulation {
 
     fn arrivals(&mut self, dt: f64) {
         let t = self.t;
+        let scenario = &self.scenario;
         for ((p, q), rng) in self.corridor.points.iter().zip(self.queues.iter_mut()).zip(self.arrival_rngs.iter_mut()) {
             if p.rate_per_min <= 0.0 {
                 continue;
             }
             // Bernoulli thinning of a Poisson process; rates are low enough for dt = 1 s.
-            if rng.f64() < p.rate_per_min / 60.0 * dt {
+            if rng.f64() < p.rate_per_min * scenario.demand_factor(p, t) / 60.0 * dt {
                 q.push_back(t);
             }
         }
@@ -361,12 +380,8 @@ impl Simulation {
 
     fn move_bus(&mut self, i: usize, leader: usize, dt: f64) {
         let c = self.corridor.clone();
-        let jam = self.jam_active();
         let bus = &self.buses[i];
-        let mut v = BASE_SPEED_MS * self.speed_factor * bus.noise;
-        if jam && c.in_jam_zone(bus.pos) {
-            v *= self.settings.jam_speed_factor;
-        }
+        let v = BASE_SPEED_MS * self.speed_factor * bus.noise * self.scenario.speed_at(bus.pos, self.t);
         let mut step = v * dt;
         if leader != i {
             let gap = (self.buses[leader].pos - bus.pos).rem_euclid(c.loop_m);
@@ -489,9 +504,20 @@ impl Simulation {
         true
     }
 
+    /// Start the demo jam (eastbound, Sapporo to 10th Khoroolol) now, replacing jams not yet started.
     pub fn inject_jam(&mut self) {
-        self.jam_start = self.t;
-        self.jam_end = self.t + self.settings.jam_duration_min * 60.0;
+        let t = self.t;
+        self.scenario.jams.retain(|j| j.start_s <= t);
+        self.scenario.jams.push(crate::scenario::Jam {
+            from: crate::corridor::JAM_FROM_STOP,
+            to: crate::corridor::JAM_TO_STOP,
+            dir: Dir::East,
+            start_s: t,
+            end_s: t + self.settings.jam_duration_min.max(1.0) * 60.0,
+            speed_factor: self.settings.jam_speed_factor,
+            source: crate::scenario::Source::Manual,
+            zone: self.corridor.jam_zone,
+        });
     }
 
     fn event(
@@ -569,7 +595,7 @@ impl Simulation {
     }
 
     pub fn clock(&self) -> String {
-        clock_at(self.t)
+        crate::scenario::hhmm(self.scenario.clock_min(self.t))
     }
 
     pub fn location(&self, i: usize) -> String {
@@ -615,7 +641,7 @@ impl Simulation {
                     "id": b.id, "direction": c.direction_at(b.pos).word(), "location": self.location(i),
                     "status": b.state, "load_pct": (100 * b.load / CAPACITY),
                     "gap_ahead_min": r1(self.m_to_min(ahead)), "gap_behind_min": r1(self.m_to_min(behind)),
-                    "in_jam": self.jam_active() && c.in_jam_zone(b.pos),
+                    "in_jam": self.in_jam(b.pos),
                 })
             })
             .collect();
@@ -624,12 +650,11 @@ impl Simulation {
             "outside_temp_c": s.outside_temp_c,
             "triggers": triggers,
             "target_headway_min": k.target_headway_min,
-            "jam": {
-                "active": self.jam_active(),
-                "segment": "Sapporo -> 10th Khoroolol",
-                "direction": "eastbound",
-                "speed_factor": s.jam_speed_factor,
-                "minutes_remaining": if self.jam_active() { r1((self.jam_end - self.t) / 60.0) } else { 0.0 },
+            "jam": match self.scenario.jams.iter().find(|j| j.active(self.t)) {
+                Some(j) => json!({"active": true, "segment": j.segment(), "direction": j.dir.word(),
+                                  "speed_factor": r2(j.speed_factor), "minutes_remaining": r1((j.end_s - self.t) / 60.0)}),
+                None => json!({"active": false, "segment": "Sapporo -> 10th Khoroolol", "direction": "eastbound",
+                               "speed_factor": s.jam_speed_factor, "minutes_remaining": 0.0}),
             },
             "kpis": {
                 "max_wait_east_min": k.max_wait_east_min, "max_wait_west_min": k.max_wait_west_min,
@@ -644,6 +669,98 @@ impl Simulation {
     /// Riders waiting at all stops right now.
     pub fn waiting_now(&self) -> usize {
         self.queues.iter().map(|q| q.len()).sum()
+    }
+
+    /// Runs of consecutive buses closer than `BUNCH_GAP_M`, each listed back to front, largest first.
+    pub fn bunches(&self) -> Vec<Vec<usize>> {
+        let c = &self.corridor;
+        let order = self.in_service_order();
+        let n = order.len();
+        let mut groups: Vec<Vec<usize>> = Vec::new();
+        if n == 0 {
+            return groups;
+        }
+        let mut current = vec![order[0]];
+        for j in 0..n.saturating_sub(1) {
+            let gap = (self.buses[order[j + 1]].pos - self.buses[order[j]].pos).rem_euclid(c.loop_m);
+            if gap < BUNCH_GAP_M {
+                current.push(order[j + 1]);
+            } else {
+                if current.len() > 1 {
+                    groups.push(current.clone());
+                }
+                current = vec![order[j + 1]];
+            }
+        }
+        if current.len() > 1 {
+            groups.push(current);
+        }
+        groups.sort_by_key(|g| std::cmp::Reverse(g.len())); // stable: ties keep route order
+        groups
+    }
+
+    /// The bus a short-turn move would turn back: the rearmost bus of the largest bunch that is
+    /// driving towards an intermediate stop and is at most half full (its riders must transfer).
+    pub fn short_turn_candidate(&self) -> Option<usize> {
+        let pts = &self.corridor.points;
+        self.bunches().into_iter().next()?.into_iter().find(|&i| {
+            let b = &self.buses[i];
+            let next = &pts[b.next];
+            b.at.is_none()
+                && !b.short_turn
+                && !next.terminal
+                && next.mirror.is_some()
+                && b.load as f64 <= 0.5 * CAPACITY as f64
+        })
+    }
+
+    /// The bus an express move would send ahead, with how many stops it skips: the lead bus of the
+    /// largest bunch, skipping two stops (or one) when no terminal lies within them.
+    pub fn express_candidate(&self) -> Option<(usize, u32)> {
+        let pts = &self.corridor.points;
+        let n = pts.len();
+        let lead = *self.bunches().into_iter().next()?.last()?;
+        let b = &self.buses[lead];
+        if b.short_turn || b.skip_stops > 0 {
+            return None;
+        }
+        (1..=2u32).rev().find(|&k| (0..k as usize).all(|j| !pts[(b.next + j) % n].terminal)).map(|k| (lead, k))
+    }
+
+    /// Moves possible right now (always includes "NONE").
+    pub fn feasible_moves(&self, short_turn_allowed: bool) -> Vec<&'static str> {
+        let mut out = vec!["NONE"];
+        if short_turn_allowed && self.short_turn_candidate().is_some() {
+            out.push("SHORT_TURN");
+        }
+        if self.express_candidate().is_some() {
+            out.push("EXPRESS");
+        }
+        out
+    }
+
+    /// Carry out a move; returns the bus id and the number of stops skipped (express) if it was applied.
+    pub fn apply_move(&mut self, mv: &str) -> Option<(String, u32)> {
+        match mv {
+            "SHORT_TURN" => {
+                let i = self.short_turn_candidate()?;
+                self.buses[i].short_turn = true;
+                self.buses[i].skip_stops = 0;
+                Some((self.buses[i].id.clone(), 0))
+            }
+            "EXPRESS" => {
+                let (i, k) = self.express_candidate()?;
+                self.buses[i].skip_stops = k;
+                Some((self.buses[i].id.clone(), k))
+            }
+            _ => None,
+        }
+    }
+
+    /// Riders who have been waiting at a stop for longer than `seconds`.
+    pub fn waiting_longer_than(&self, seconds: f64) -> usize {
+        let since = self.t - seconds;
+        self.queues.iter().map(|q| q.partition_point(|&a| a < since)).sum()
     }
 
     /// Riders on board buses that are currently being held at a stop.
@@ -677,22 +794,7 @@ impl Simulation {
             .map(|j| (self.buses[order[(j + 1) % n]].pos - self.buses[order[j]].pos).rem_euclid(c.loop_m))
             .collect();
 
-        // Bunches: runs of consecutive buses closer than BUNCH_GAP_M, listed back to front.
-        let mut groups: Vec<Vec<usize>> = Vec::new();
-        let mut current = vec![order[0]];
-        for j in 0..n.saturating_sub(1) {
-            if gaps[j] < BUNCH_GAP_M {
-                current.push(order[j + 1]);
-            } else {
-                if current.len() > 1 {
-                    groups.push(current.clone());
-                }
-                current = vec![order[j + 1]];
-            }
-        }
-        if current.len() > 1 {
-            groups.push(current);
-        }
+        let groups = self.bunches();
         let bunches: Vec<Value> = groups
             .iter()
             .map(|g| {
@@ -735,12 +837,9 @@ impl Simulation {
             "outside_temp_c": s.outside_temp_c,
             "triggers": triggers,
             "target_headway_min": k.target_headway_min,
-            "jam": {
-                "active": self.jam_active(),
-                "segment": "Sapporo -> 10th Khoroolol",
-                "direction": "eastbound",
-                "minutes_left": if self.jam_active() { r1((self.jam_end - self.t) / 60.0) } else { 0.0 },
-            },
+            "day": self.scenario.day_name(),
+            "incidents_now": self.scenario.incidents_json(self.t),
+            "usual_next_hour": self.scenario.expected_json(self.t),
             "kpis": {
                 "max_wait_east_min": k.max_wait_east_min, "max_wait_west_min": k.max_wait_west_min,
                 "freeze_risk_riders": k.freeze_risk_riders, "bunched_buses": k.bunched_buses,

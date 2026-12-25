@@ -338,11 +338,14 @@ impl LlmAssisted {
                 .map(|i| sim.buses[i].id.clone())
                 .collect(),
             standby_available: sim.standby_available(),
+            moves: sim.feasible_moves(sim.t >= self.next_short_turn_t),
         };
         let telemetry = match self.mode {
             LlmMode::ActionsV1 | LlmMode::Placebo => sim.telemetry(&triggers),
             LlmMode::Actions => sim.telemetry_v2(&triggers, true, self.state_extra(sim)),
-            LlmMode::Policy | LlmMode::PolicyV2 => sim.telemetry_v2(&triggers, false, self.state_extra(sim)),
+            LlmMode::Policy | LlmMode::PolicyV2 | LlmMode::PolicyV3 => {
+                sim.telemetry_v2(&triggers, false, self.state_extra(sim))
+            }
         };
         self.pending = Some(DispatchRequest { telemetry, requested_at_s: sim.t, triggers, context });
         self.in_flight = true;
@@ -358,7 +361,7 @@ impl LlmAssisted {
                 "short_turn_available": sim.t >= self.next_short_turn_t,
             },
         });
-        if matches!(self.mode, LlmMode::Policy | LlmMode::PolicyV2) {
+        if matches!(self.mode, LlmMode::Policy | LlmMode::PolicyV2 | LlmMode::PolicyV3) {
             extra["policy_now"] = json!({
                 "regime": self.policy.as_ref().map_or("normal (default)", |p| p.regime.as_str()),
                 "hold_target_pct": (target * 100.0).round(),
@@ -374,6 +377,13 @@ impl LlmAssisted {
         let mut found = Vec::new();
         if sim.jam_active() {
             found.push("traffic jam active".to_string());
+        }
+        if sim.scenario.surges.iter().any(|s| s.active(sim.t)) {
+            found.push("crowd at a stop".to_string());
+        }
+        // From the knowledge base only, not from today's draw: a usual jam window opens soon.
+        if let Some(m) = sim.scenario.next_expected_jam_in(sim.t, 15) {
+            found.push(format!("usual jam window opens in {m} min"));
         }
         if k.bunched_buses >= 3 {
             found.push(format!("{} buses bunched", k.bunched_buses));
@@ -458,12 +468,37 @@ impl LlmAssisted {
         let valid = (p.valid_min as f64).clamp(3.0, 20.0);
         self.policy =
             Some(ActivePolicy { regime, hold_target: target, max_hold_s: cap, until_t: sim.t + valid * 60.0 });
-        if p.standby == "NONE" {
-            return Vec::new();
+        let mut out = Vec::new();
+        if p.standby != "NONE" {
+            let mut release = Action::new(ActionName::DispatchStandby);
+            release.terminal = Some(p.standby.clone());
+            out.push(self.apply(sim, &release));
         }
-        let mut release = Action::new(ActionName::DispatchStandby);
-        release.terminal = Some(p.standby.clone());
-        vec![self.apply(sim, &release)]
+        if p.mv != "NONE" {
+            out.push(self.apply_move(sim, &p.mv));
+        }
+        out
+    }
+
+    /// A policy-v3 move: the rule picks the bus (see `Simulation::short_turn_candidate`).
+    fn apply_move(&mut self, sim: &mut Simulation, mv: &str) -> ActionOutcome {
+        let name = if mv == "SHORT_TURN" { ActionName::ShortTurn } else { ActionName::ExpressSkip };
+        let a = Action::new(name);
+        if name == ActionName::ShortTurn && sim.t < self.next_short_turn_t {
+            return outcome(&a, false, "short_turn_limit", "short-turn limit: one per 10 min");
+        }
+        match sim.apply_move(mv) {
+            Some((bus, stops)) => {
+                if name == ActionName::ShortTurn {
+                    self.next_short_turn_t = sim.t + SHORT_TURN_COOLDOWN_S;
+                }
+                let a = Action { bus_id: Some(bus), stops: (stops > 0).then_some(stops as i64), ..a };
+                let note =
+                    if stops > 0 { format!("skip next {stops} stop(s)") } else { "turn back at the next stop".into() };
+                outcome(&a, true, if stops > 0 { "skip_set" } else { "turn_set" }, &note)
+            }
+            None => outcome(&a, false, "no_bus_for_move", "no bus fits this move right now"),
+        }
     }
 
     /// Placebo arm: same moments, same option lists, random choices, no LLM.
@@ -479,6 +514,7 @@ impl LlmAssisted {
             max_hold_s: POLICY_MAX_HOLDS[pick(&mut self.rng, POLICY_MAX_HOLDS.len())],
             standby: standby_options[pick(&mut self.rng, standby_options.len())].to_string(),
             valid_min: POLICY_VALID_MIN[pick(&mut self.rng, POLICY_VALID_MIN.len())],
+            mv: "NONE".into(),
         };
         let actions = self.apply_policy(sim, &policy);
         self.record(DecisionEntry {

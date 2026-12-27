@@ -27,7 +27,6 @@ use crate::rng::Rng;
 use crate::scenario::Scenario;
 use crate::{r1, r2};
 
-pub const BASE_SPEED_MS: f64 = 24.0 / 3.6; // free-flow average speed in traffic, before the cold penalty
 pub const MIN_GAP_M: f64 = 15.0; // closest a bus can follow another
 pub const BUNCH_GAP_M: f64 = 300.0; // two buses this close count as bunched
 pub const CAPACITY: u32 = 80;
@@ -243,7 +242,7 @@ impl Simulation {
     /// Nominal round-trip time, used to turn distance gaps into time headways.
     fn estimate_cycle_s(&self, n: usize) -> f64 {
         let c = &self.corridor;
-        let travel = c.loop_m / (BASE_SPEED_MS * self.speed_factor);
+        let travel = c.loop_m / (self.settings.traffic_kmh / 3.6 * self.speed_factor);
         let mut cycle = travel + c.points.len() as f64 * 40.0;
         for _ in 0..20 {
             let headway = cycle / n as f64;
@@ -381,7 +380,8 @@ impl Simulation {
     fn move_bus(&mut self, i: usize, leader: usize, dt: f64) {
         let c = self.corridor.clone();
         let bus = &self.buses[i];
-        let v = BASE_SPEED_MS * self.speed_factor * bus.noise * self.scenario.speed_at(bus.pos, self.t);
+        let v =
+            self.settings.traffic_kmh / 3.6 * self.speed_factor * bus.noise * self.scenario.speed_at(bus.pos, self.t);
         let mut step = v * dt;
         if leader != i {
             let gap = (self.buses[leader].pos - bus.pos).rem_euclid(c.loop_m);

@@ -25,6 +25,7 @@ model-free headline runs.
 | Choosing between model versions (seen before) | 101-120 |
 | Headline test, run once | 201-220 |
 | Confirmation, run once | 221-260 |
+| Changed simulation, five cases, each run once | 301-340 |
 | Training and Ollama sampling | 0 for training; temperature 0 when serving |
 
 ## Model and export
@@ -72,7 +73,10 @@ python check.py --recompute   # recomputes metrics.json from the committed runs,
   intervals still allow a real gain or a real loss.
 - **Peak wait got worse on the confirmation days,** and so did mean wait and riders delivered.
 - **More standby buses.** The model used about two standby buses per run, the rules about one. The re-tuned rules also
-  use about two, and the model could not be told apart from them. Some of its gain is simply using the spare buses.
+  use about two, and the model could not be told apart from them. The case with no spare buses, in
+  [the changed-simulation test](../results/2026-12-27-robustness/README.md), removes this difference.
+- **Changed assumptions give a mixed answer.** Over five cases the model lost fewer passenger-minutes than the rules in two
+  and was too close to call in three; its peak wait was worse in four and its mean wait in all five.
 - **The first retrain failed.** Trained on all labels it lost clearly on development seeds; the one allowed fallback
   (standby/move decisions only) was chosen there, before the test seeds were run.
 - **Low agreement with the judge.** The model makes the judge's exact choice less often than a constant answer would.

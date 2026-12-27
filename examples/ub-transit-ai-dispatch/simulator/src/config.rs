@@ -85,6 +85,8 @@ pub struct Settings {
     pub outside_temp_c: f64,
     pub fleet_size: usize,
     pub standby_buses: usize,
+    pub traffic_kmh: f64,  // free-flow average speed in traffic, before the cold penalty
+    pub demand_scale: f64, // multiplies every passenger arrival rate
     pub jam_start_min: f64,
     pub jam_duration_min: f64,
     pub jam_speed_factor: f64,     // share of normal speed inside the jam
@@ -127,6 +129,8 @@ impl Default for Settings {
             outside_temp_c: -30.0,
             fleet_size: 16,
             standby_buses: 2,
+            traffic_kmh: 24.0,
+            demand_scale: 1.0,
             jam_start_min: 8.0,
             jam_duration_min: 25.0,
             jam_speed_factor: 0.15,
@@ -186,6 +190,8 @@ impl Settings {
             outside_temp_c: parse("OUTSIDE_TEMP_C", d.outside_temp_c),
             fleet_size: parse("FLEET_SIZE", d.fleet_size),
             standby_buses: parse("STANDBY_BUSES", d.standby_buses),
+            traffic_kmh: parse("TRAFFIC_KMH", d.traffic_kmh),
+            demand_scale: parse("DEMAND_SCALE", d.demand_scale),
             jam_start_min: parse("JAM_START_MIN", d.jam_start_min),
             jam_duration_min: parse("JAM_DURATION_MIN", d.jam_duration_min),
             jam_speed_factor: parse("JAM_SPEED_FACTOR", d.jam_speed_factor),

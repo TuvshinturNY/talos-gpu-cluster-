@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img"><title>Би жижиг хиймэл оюуныг автобус</title><desc>Холбоосын зураг. Загварчилсан туршилт.</desc>
+<rect width="1200" height="630" fill="#ffffff"/>
+<rect width="1200" height="630" fill="#e9eff3"/>
+<text x="70.0" y="130.0" font-size="60" fill="#12212e" text-anchor="start" font-weight="700">Би жижиг хиймэл оюуныг автобус</text>
+<text x="70.0" y="204.0" font-size="60" fill="#12212e" text-anchor="start" font-weight="700">зохицуулахад сургасан. Энгийн</text>
+<text x="70.0" y="278.0" font-size="60" fill="#12212e" text-anchor="start" font-weight="700">дүрмийг давж чадсангүй.</text>
+<text x="70.0" y="400.0" font-size="29" fill="#12212e" text-anchor="start" font-weight="400">Алдсан минут, сургалтгүй загвартай харьцуулахад</text>
+<text x="1130.0" y="400.0" font-size="29" fill="#12212e" text-anchor="end" font-weight="700">−605, дээр</text>
+<line x1="70.0" y1="416.0" x2="1130.0" y2="416.0" stroke="#b9c7d1" stroke-width="1.5" />
+<text x="70.0" y="452.0" font-size="29" fill="#12212e" text-anchor="start" font-weight="400">Алдсан минут, энгийн дүрэмтэй харьцуулахад</text>
+<text x="1130.0" y="452.0" font-size="29" fill="#12212e" text-anchor="end" font-weight="700">−121, ялгаа тогтоогоогүй</text>
+<line x1="70.0" y1="468.0" x2="1130.0" y2="468.0" stroke="#b9c7d1" stroke-width="1.5" />
+<text x="70.0" y="504.0" font-size="29" fill="#12212e" text-anchor="start" font-weight="400">Хамгийн урт хүлээлт, нэмэлт 40 өдөр</text>
+<text x="1130.0" y="504.0" font-size="29" fill="#12212e" text-anchor="end" font-weight="700">+1.7 мин, дүрмээс муу</text>
+<line x1="70.0" y1="520.0" x2="1130.0" y2="520.0" stroke="#b9c7d1" stroke-width="1.5" />
+<text x="70.0" y="590.0" font-size="26" fill="#3d5162" text-anchor="start" font-weight="400">Загварчилсан туршилт, Улаанбаатарын бодит өгөгдөл биш</text>
+</svg>

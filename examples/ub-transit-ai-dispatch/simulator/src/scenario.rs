@@ -238,7 +238,7 @@ impl Scenario {
             kind: ScenarioKind::Classic,
             day: 0,
             start_min: hm(7, 30),
-            demand_base: 1.0,
+            demand_base: s.demand_scale,
             jams,
             surges: Vec::new(),
         }
@@ -250,8 +250,14 @@ impl Scenario {
         let day = ((rng.f64() * 7.0) as usize).min(6);
         let slots: Vec<&(u8, i64, f64)> = SLOTS.iter().filter(|sl| sl.0 & (1 << day) != 0).collect();
         let &&(_, start_min, demand_base) = &slots[((rng.f64() * slots.len() as f64) as usize).min(slots.len() - 1)];
-        let mut sc =
-            Scenario { kind: ScenarioKind::Varied, day, start_min, demand_base, jams: Vec::new(), surges: Vec::new() };
+        let mut sc = Scenario {
+            kind: ScenarioKind::Varied,
+            day,
+            start_min,
+            demand_base: demand_base * s.demand_scale,
+            jams: Vec::new(),
+            surges: Vec::new(),
+        };
         sc.draw_events(&mut rng, s.sim_duration_min, c);
         sc
     }

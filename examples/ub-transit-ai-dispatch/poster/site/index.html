@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.</title>
 <meta name="description" content="A simulated stress test of a fine-tuned Qwen3-1.7B dispatching buses in Ulaanbaatar, compared with hand-written rules. Every result, including the bad ones.">
+<link rel="alternate" hreflang="en" href="https://tuvshinturny.github.io/talos-gpu-cluster-/">
+<link rel="alternate" hreflang="mn" href="https://tuvshinturny.github.io/talos-gpu-cluster-/mn/">
 <link rel="canonical" href="https://tuvshinturny.github.io/talos-gpu-cluster-/">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://tuvshinturny.github.io/talos-gpu-cluster-/">
@@ -33,6 +35,8 @@
   a:focus-visible, summary:focus-visible { outline: 3px solid var(--bus); outline-offset: 3px; }
   header { background: var(--frost); padding: 28px 0 40px; }
   .sim { font-weight: 600; margin: 0 0 44px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+  .lang { font-weight: 600; white-space: nowrap; padding: 4px 0; }
   .lead { font-size: 1.22rem; line-height: 1.5; max-width: 58ch; margin: 22px 0 0; }
 
   .route { position: relative; margin: 84px 9% 62px 3%; }
@@ -66,6 +70,7 @@
   summary { cursor: pointer; font: 600 1.15rem/1.4 var(--sign); }
   .scroll { overflow-x: auto; margin: 14px 0 8px; }
   table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  table.small { min-width: 700px; }
   caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
   th, td { text-align: left; vertical-align: top; padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); }
   thead th { border-bottom: 2px solid var(--ink); }
@@ -91,7 +96,8 @@
 <body>
 <header>
   <div class="wrap">
-    <p class="sim">Simulated stress test. Synthetic traffic and passengers, not live Ulaanbaatar data.</p>
+    <div class="top"><p class="sim">Simulated stress test. Synthetic traffic and passengers, not live Ulaanbaatar data.</p>
+      <a class="lang" href="mn/" lang="mn" hreflang="mn">Монгол</a></div>
     <h1>I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.</h1>
     <p class="lead">In winter, buses that bunch together leave people waiting in the cold. I tested whether a small language model on my own desktop GPU could keep them apart better than a few hand-written rules.</p>
     <div class="route" style="aspect-ratio:1000/88.5"><svg viewBox="0 0 1000 88.5" preserveAspectRatio="none" aria-hidden="true"><polyline points="0.0,88.5 3.9,88.0 5.6,87.8 7.7,87.6 12.8,87.0 18.7,86.4 26.5,85.4 27.3,85.3 31.0,85.0 35.3,84.5 39.8,84.0 49.7,82.8 65.3,81.0 69.4,80.5 72.0,80.3 74.8,79.9 80.2,79.3 83.2,79.0 90.0,78.1 93.1,77.8 97.4,77.2 98.7,77.1 102.3,76.6 102.6,76.6 103.7,76.5 105.4,76.3 111.7,75.6 120.8,74.6 127.8,73.8 132.8,73.2 135.0,73.0 139.9,72.3 145.8,71.7 146.3,71.6 154.6,70.8 159.6,70.2 166.0,69.4 174.3,68.4 176.3,68.2 177.0,68.2 177.6,68.1 182.1,67.6 196.2,66.0 197.9,65.9 199.6,65.7 205.8,64.9 206.2,64.9 215.3,63.8 216.7,63.6 223.2,63.0 231.5,62.0 236.0,61.5 241.2,61.0 241.4,61.0 244.5,60.5 251.8,59.7 255.5,59.6 257.0,59.5 258.5,59.3 260.0,59.2 263.1,58.9 270.6,58.1 271.3,58.0 274.6,57.6 278.8,57.2 289.0,56.2 289.3,56.1 303.6,54.7 316.4,53.3 318.8,53.1 326.0,52.3 334.5,51.4 338.8,51.0 342.5,50.6 350.6,49.7 356.2,49.1 357.4,49.1 364.3,48.3 366.8,48.1 396.8,45.2 398.9,45.0 400.7,44.8 403.5,44.5 427.7,42.3 442.7,41.5 445.0,41.4 445.8,41.3 446.5,41.3 448.5,41.2 451.3,41.1 464.3,40.3 471.7,39.9 477.0,39.6 490.9,39.0 492.1,39.0 494.9,38.7 498.8,38.4 503.5,37.9 509.3,37.3 513.8,36.7 514.8,36.6 517.5,36.2 517.8,36.2 520.7,35.7 527.7,34.8 533.0,34.1 538.2,33.4 539.1,33.3 540.0,33.2 548.0,32.2 555.2,31.3 558.3,30.8 561.2,30.4 563.7,30.0 564.0,30.0 571.2,29.2 586.9,27.2 588.9,26.9 589.5,26.8 592.0,26.5 604.6,25.0 611.7,24.1 614.3,23.8 620.4,23.0 623.5,22.7 625.3,22.6 633.5,22.0 637.0,21.5 641.6,21.3 644.4,21.2 648.8,21.0 650.7,21.2 652.5,21.7 653.9,22.2 654.7,22.3 655.6,22.4 661.8,20.9 662.8,20.7 663.4,20.5 668.7,19.2 673.6,18.0 675.9,17.6 677.3,17.3 679.1,16.8 695.5,13.2 700.3,12.3 702.3,12.0 711.2,10.1 718.5,8.7 725.5,8.2 736.8,7.2 737.0,7.2 740.7,6.8 744.8,6.5 752.1,5.9 761.7,5.1 764.4,4.9 767.7,4.6 770.0,4.6 771.4,4.7 773.8,4.5 776.0,4.3 777.4,4.1 778.3,4.0 785.0,3.3 790.8,2.8 796.0,2.3 812.7,0.9 814.5,0.8 815.7,0.7 817.2,0.5 819.5,0.3 824.8,0.0 825.8,0.2 827.0,0.5 828.0,0.8 829.8,1.6 831.4,2.2 837.1,4.2 843.3,6.3 845.9,7.3 847.3,7.7 851.3,8.9 852.8,9.4 853.3,9.5 861.6,11.4 866.5,12.3 869.5,12.8 876.9,13.9 878.0,14.1 880.5,14.5 886.7,15.5 891.6,16.0 894.6,16.5 902.2,17.4 904.4,17.7 911.6,18.6 914.7,19.0 921.1,19.8 923.8,20.1 925.9,20.4 932.4,21.1 934.4,21.4 935.0,21.5 935.7,21.6 936.5,21.7 942.0,22.4 945.2,22.8 950.6,23.4 963.0,25.1 963.6,25.2 964.3,25.2 964.6,25.2 966.3,25.5 970.2,26.0 975.8,26.8 977.1,26.9 981.1,27.5 990.5,28.6 994.7,29.1 999.8,29.8 1000.0,29.8" vector-effect="non-scaling-stroke"/></svg><ol><li style="left:0.00%;top:100.0%"><span>Tavan Shar</span></li><li style="left:24.12%;top:68.9%"><span>Sapporo</span></li><li style="left:33.88%;top:57.6%"><span>10th Khoroolol</span></li><li style="left:51.75%;top:40.9%"><span>West Crossroads</span></li><li style="left:57.12%;top:33.0%"><span>State Department Store</span></li><li style="left:66.28%;top:23.4%"><span>Sukhbaatar Square</span></li><li style="left:81.45%;top:0.9%"><span>East Crossroads</span></li><li style="left:100.00%;top:33.6%"><span>Officers' Palace</span></li></ol></div>
@@ -129,6 +135,22 @@
   </section>
 
   <section>
+    <h2>Does it hold when the simulation changes?</h2>
+    <p class="text">I changed one assumption at a time and ran the same frozen model on 40 new days. On passenger-minutes lost it beat the untouched model every time. Against the rules it was better in two cases and too close to call in three. Its peak wait was worse than the rules in four of the five cases, and its mean wait in all five.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Changed simulation table">
+      <table class="small"><caption>Fine-tuned model, 40 days per case (seeds 301–340)</caption><thead><tr><th scope="col">What changed</th><th scope="col">Passenger-min lost, against the untouched model</th><th scope="col">Passenger-min lost, against the rules</th><th scope="col">Peak wait (min), against the rules</th></tr></thead><tbody>
+<tr><th scope="row">No change</th><td><b>Better</b><br>−1,089 [−1,670, −640]<br><span class="nb">38–0–2</span></td><td><b>Too close to call</b><br>−64 [−284, +170]<br><span class="nb">27–0–13</span></td><td><b>Worse</b><br>+2.1 [+1.1, +3.1]<br><span class="nb">6–9–25</span></td></tr>
+<tr><th scope="row">Slower traffic (14.4 km/h, not 21.6)</th><td><b>Better</b><br>−880 [−1,316, −502]<br><span class="nb">32–2–6</span></td><td><b>Too close to call</b><br>−202 [−509, +100]<br><span class="nb">26–2–12</span></td><td><b>Worse</b><br>+1.2 [+0.1, +2.5]<br><span class="nb">8–13–19</span></td></tr>
+<tr><th scope="row">30% more passengers</th><td><b>Better</b><br>−1,122 [−1,837, −493]<br><span class="nb">36–0–4</span></td><td><b>Too close to call</b><br>+302 [−100, +760]<br><span class="nb">19–0–21</span></td><td><b>Worse</b><br>+2.7 [+1.6, +3.9]<br><span class="nb">2–12–26</span></td></tr>
+<tr><th scope="row">12 buses, not 16</th><td><b>Better</b><br>−1,207 [−1,681, −802]<br><span class="nb">35–0–5</span></td><td><b>Better</b><br>−218 [−391, −45]<br><span class="nb">24–0–16</span></td><td><b>Worse</b><br>+1.5 [+0.5, +2.5]<br><span class="nb">11–9–20</span></td></tr>
+<tr><th scope="row">No spare buses</th><td><b>Better</b><br>−274 [−486, −88]<br><span class="nb">30–0–10</span></td><td><b>Better</b><br>−296 [−524, −94]<br><span class="nb">30–0–10</span></td><td><b>Too close to call</b><br>+0.8 [−0.1, +1.6]<br><span class="nb">11–6–23</span></td></tr>
+      </tbody></table>
+    </div>
+    <p class="text">The two better results need care. In both, the re-tuned rules, with no AI, could not be told apart from the model on passenger-minutes lost. In slower traffic and with more passengers, they were better than the model.</p>
+    <p class="text">The cases were chosen and written down before the runs, and all of them are shown. With this many comparisons, any single one could be chance. The city’s page once showed 14.4 km/h in the centre, slower than my simulator, which is why slower traffic is here. <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/tree/main/examples/ub-transit-ai-dispatch/results/2026-12-27-robustness">Plan, raw runs and all measures</a>.</p>
+  </section>
+
+  <section>
     <h2>How it works</h2>
     <ol class="steps">
       <li><h3>Rules set the bar</h3><p>Hold a bus until the one ahead is far enough away. Send a spare bus into a very large gap. No AI needed.</p></li>
@@ -151,7 +173,7 @@
     <ul class="plain">
       <li>Nothing here says how real buses in Ulaanbaatar would behave. No live or recorded city data was used.</li>
       <li>“Too close to call” does not mean equal. A real gain or a real loss is still possible.</li>
-      <li>The model sends out about two spare buses per run and the rules about one, so part of its result is simply more buses.</li>
+      <li>In the main test the model sent out about two spare buses per run and the rules about one, so they did not run the same number of buses. The case with no spare buses removes that difference.</li>
       <li>This is one training run on one computer.</li>
     </ul>
   </section>

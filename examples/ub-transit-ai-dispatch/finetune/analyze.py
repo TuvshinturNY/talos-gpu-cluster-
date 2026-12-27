@@ -81,7 +81,7 @@ def main():
     methods, latency, agree = {}, {}, {}
     for r in runs(a.cpu):
         methods.setdefault(r["variant"], {})[r["seed"]] = r
-    rules, judge = methods["B rules"], methods["J judge (rollouts)"]
+    rules, judge = methods["B rules"], methods.get("J judge (rollouts)")
     for spec in a.llm:
         name, d = spec.split("=", 1)
         rows = runs(d)
@@ -109,7 +109,7 @@ def main():
         out["methods"][name] = {
             "mean": {m: sum(r[m] for r in by_seed.values()) / n for m in METRICS},
             "vs_rules": None if name == "B rules" else compare(by_seed, rules),
-            "vs_judge": None if by_seed is judge else compare(by_seed, judge),
+            "vs_judge": None if judge is None or by_seed is judge else compare(by_seed, judge),
             "latency": latency.get(name),
             "agreement": agree.get(name),
         }

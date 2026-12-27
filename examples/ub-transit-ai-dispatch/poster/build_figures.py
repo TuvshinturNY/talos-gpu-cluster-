@@ -1,5 +1,6 @@
 """Draw the poster figures from metrics.json (standard library only). Called by build.py."""
 
+import re
 from html import escape
 from pathlib import Path
 
@@ -25,16 +26,27 @@ PANELS = [
 ]
 
 
+TR = {}  # English -> translation for every fixed word in a chart; empty when drawing in English
+
+
+def tr(s):
+    """Translate a chart text. A missing translation stops the build, so no English is left behind by accident."""
+    if not TR or not re.search("[A-Za-z]", s) or re.search("[А-Яа-яӨөҮү]", s):
+        return s
+    return TR[s]
+
+
 class Svg:
     def __init__(self, w, h, title, desc):
         self.w, self.h = w, h
         self.p = [
             f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" '
-            f'font-family="{FONT}" role="img"><title>{escape(title)}</title><desc>{escape(desc)}</desc>',
+            f'font-family="{FONT}" role="img"><title>{escape(title)}</title><desc>{escape(tr(desc))}</desc>',
             f'<rect width="{w}" height="{h}" fill="{SURFACE}"/>',
         ]
 
     def text(self, x, y, s, size=16, fill=INK, anchor="start", weight=400, halo=False):
+        s = tr(s)
         h = f' stroke="{SURFACE}" stroke-width="5" paint-order="stroke" stroke-linejoin="round"' if halo else ""
         self.p.append(f'<text x="{x:.1f}" y="{y:.1f}"{h} font-size="{size}" fill="{fill}" text-anchor="{anchor}" '
                       f'font-weight="{weight}">{escape(s)}</text>')
@@ -47,7 +59,7 @@ class Svg:
         self.p.append(s)
 
     def save(self, name):
-        (HERE / name).parent.mkdir(exist_ok=True)
+        (HERE / name).parent.mkdir(exist_ok=True, parents=True)
         (HERE / name).write_text("\n".join(self.p + ["</svg>\n"]), encoding="utf-8", newline="\n")
 
 
@@ -104,7 +116,7 @@ def hero(test, headline, filename, days, closing):
             y = top + rh * r + rh / 2 + 8
             d, a, b = m["diff_ci"]
             w, tie, l = m["win_tie_loss"]
-            s.raw(f"<g><title>{signed(d, dec)} [{signed(a, dec)}, {signed(b, dec)}], wins {w}, ties {tie}, losses {l}</title>")
+            s.raw(f"<g><title>{signed(d, dec)} [{signed(a, dec)}, {signed(b, dec)}], {tr('wins')} {w}, {tr('ties')} {tie}, {tr('losses')} {l}</title>")
             s.line(X(a), y, X(b), y, col, 3, 'stroke-linecap="round"')
             s.raw(f'<circle cx="{X(d):.1f}" cy="{y:.1f}" r="6.5" fill="{SURFACE if hollow else col}" '
                   f'stroke="{col if hollow else SURFACE}" stroke-width="{3 if hollow else 2}"/></g>')

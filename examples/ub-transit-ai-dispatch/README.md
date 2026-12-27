@@ -188,6 +188,10 @@ is the best LLM mode and beats the random placebo in 16 of 20 seeds, **but no LL
 Decision diagnosis and policy-v2 ([2026-12-15](results/2026-12-15-policy-v2-eval/README.md)): the LLM's policy
 choices were worse than the defaults in 69% of decisions. Guidance learned from a 15-minute look-ahead made things
 worse over whole runs, so oracle labels for fine-tuning must score the full run.
+
+Changed-simulation test ([2026-12-27](results/2026-12-27-robustness/README.md)): does the fine-tuned model hold up with
+slower traffic, more passengers, fewer buses or no spares? Mixed: see its findings.
+
 Earlier record: [baseline v1](results/2026-12-13-baseline-v1/README.md).
 
 ## Deploy
@@ -302,6 +306,8 @@ All settings are environment variables, set in the [ConfigMap](k8s/simulator-dep
 | `SIM_SPEED` | `20` | simulated seconds per real second |
 | `SIM_DURATION_MIN` | `90` | the run restarts after this many simulated minutes |
 | `SIM_SEED` | `42` | random seed shared by all modes |
+| `TRAFFIC_KMH` | `24` | average driving speed outside jams, before the cold slows it |
+| `DEMAND_SCALE` | `1` | multiplies every passenger arrival rate |
 | `OUTSIDE_TEMP_C` | `-30` | slows driving (10% at -30 °C) and boarding (+50%) |
 | `FLEET_SIZE` / `STANDBY_BUSES` | `16` / `2` | |
 | `JAM_START_MIN` / `JAM_DURATION_MIN` / `JAM_SPEED_FACTOR` | `8` / `25` / `0.15` | eastbound Sapporo → 10th Khoroolol |

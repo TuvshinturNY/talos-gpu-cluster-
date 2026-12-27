@@ -370,3 +370,20 @@ fn judge_breaks_ties_towards_the_simplest_option() {
     let simplest = (0..j.options.len()).filter(|&i| j.costs[i] <= limit).map(key).min();
     assert_eq!(Some(key(j.best)), simplest);
 }
+
+/// The stress-test settings do what they say: slower traffic lengthens the round trip, more demand
+/// brings more riders to the stops.
+#[test]
+fn traffic_speed_and_demand_settings_work() {
+    let base = new_sim(settings(), Controller::Static);
+    let slow = new_sim(Settings { traffic_kmh: 16.0, ..settings() }, Controller::Static);
+    assert!(slow.cycle_s > 1.2 * base.cycle_s, "{} vs {}", slow.cycle_s, base.cycle_s);
+
+    let waiting = |demand_scale| {
+        let mut sim = new_sim(Settings { demand_scale, ..settings() }, Controller::Static);
+        run(&mut sim, 60);
+        let k = sim.kpis();
+        k.delivered + k.waiting as u64
+    };
+    assert!(waiting(1.3) > waiting(1.0));
+}

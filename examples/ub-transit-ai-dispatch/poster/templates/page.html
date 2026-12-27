@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.</title>
 <meta name="description" content="A simulated stress test of a fine-tuned Qwen3-1.7B dispatching buses in Ulaanbaatar, compared with hand-written rules. Every result, including the bad ones.">
+<link rel="alternate" hreflang="en" href="https://tuvshinturny.github.io/talos-gpu-cluster-/">
+<link rel="alternate" hreflang="mn" href="https://tuvshinturny.github.io/talos-gpu-cluster-/mn/">
 <link rel="canonical" href="https://tuvshinturny.github.io/talos-gpu-cluster-/">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://tuvshinturny.github.io/talos-gpu-cluster-/">
@@ -33,6 +35,8 @@
   a:focus-visible, summary:focus-visible { outline: 3px solid var(--bus); outline-offset: 3px; }
   header { background: var(--frost); padding: 28px 0 40px; }
   .sim { font-weight: 600; margin: 0 0 44px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 24px; }
+  .lang { font-weight: 600; white-space: nowrap; padding: 4px 0; }
   .lead { font-size: 1.22rem; line-height: 1.5; max-width: 58ch; margin: 22px 0 0; }
 
   .route { position: relative; margin: 84px 9% 62px 3%; }
@@ -66,6 +70,7 @@
   summary { cursor: pointer; font: 600 1.15rem/1.4 var(--sign); }
   .scroll { overflow-x: auto; margin: 14px 0 8px; }
   table { border-collapse: collapse; width: 100%; min-width: 860px; font-size: .95rem; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  table.small { min-width: 700px; }
   caption { text-align: left; font-weight: 600; padding-bottom: 8px; }
   th, td { text-align: left; vertical-align: top; padding: 9px 16px 9px 0; border-bottom: 1px solid var(--line); }
   thead th { border-bottom: 2px solid var(--ink); }
@@ -91,7 +96,8 @@
 <body>
 <header>
   <div class="wrap">
-    <p class="sim">Simulated stress test. Synthetic traffic and passengers, not live Ulaanbaatar data.</p>
+    <div class="top"><p class="sim">Simulated stress test. Synthetic traffic and passengers, not live Ulaanbaatar data.</p>
+      <a class="lang" href="mn/" lang="mn" hreflang="mn">Монгол</a></div>
     <h1>I fine-tuned a small AI to dispatch buses. It didn’t beat simple rules.</h1>
     <p class="lead">In winter, buses that bunch together leave people waiting in the cold. I tested whether a small language model on my own desktop GPU could keep them apart better than a few hand-written rules.</p>
     {{route}}
@@ -129,6 +135,18 @@
   </section>
 
   <section>
+    <h2>Does it hold when the simulation changes?</h2>
+    <p class="text">I changed one assumption at a time and ran the same frozen model on 40 new days. On passenger-minutes lost it beat the untouched model every time. Against the rules it was better in two cases and too close to call in three. Its peak wait was worse than the rules in four of the five cases, and its mean wait in all five.</p>
+    <div class="scroll" tabindex="0" role="region" aria-label="Changed simulation table">
+      <table class="small"><caption>Fine-tuned model, 40 days per case (seeds 301–340)</caption><thead><tr><th scope="col">What changed</th><th scope="col">Passenger-min lost, against the untouched model</th><th scope="col">Passenger-min lost, against the rules</th><th scope="col">Peak wait (min), against the rules</th></tr></thead><tbody>
+{{stress}}
+      </tbody></table>
+    </div>
+    <p class="text">The two better results need care. In both, the re-tuned rules, with no AI, could not be told apart from the model on passenger-minutes lost. In slower traffic and with more passengers, they were better than the model.</p>
+    <p class="text">The cases were chosen and written down before the runs, and all of them are shown. With this many comparisons, any single one could be chance. The city’s page once showed 14.4 km/h in the centre, slower than my simulator, which is why slower traffic is here. <a href="https://github.com/TuvshinturNY/talos-gpu-cluster-/tree/main/examples/ub-transit-ai-dispatch/results/2026-12-27-robustness">Plan, raw runs and all measures</a>.</p>
+  </section>
+
+  <section>
     <h2>How it works</h2>
     <ol class="steps">
       <li><h3>Rules set the bar</h3><p>Hold a bus until the one ahead is far enough away. Send a spare bus into a very large gap. No AI needed.</p></li>
@@ -151,7 +169,7 @@
     <ul class="plain">
       <li>Nothing here says how real buses in Ulaanbaatar would behave. No live or recorded city data was used.</li>
       <li>“Too close to call” does not mean equal. A real gain or a real loss is still possible.</li>
-      <li>The model sends out about two spare buses per run and the rules about one, so part of its result is simply more buses.</li>
+      <li>In the main test the model sent out about two spare buses per run and the rules about one, so they did not run the same number of buses. The case with no spare buses removes that difference.</li>
       <li>This is one training run on one computer.</li>
     </ul>
   </section>
